@@ -1,5 +1,7 @@
 # mqtt-chat — Documento Base de Arquitetura e Escopo
 
+OBS: LLM usada para "brainstorm", organização das idéias e geração desta doc: `GPT 5.6-sol - hight effort`
+
 ## 1. Visão geral do projeto
 
 O `mqtt-chat` é um trabalho acadêmico de Ciência da Computação cujo objetivo principal é estudar e aplicar o protocolo MQTT no desenvolvimento de um sistema de mensageria em tempo real baseado no modelo Publish/Subscribe.
