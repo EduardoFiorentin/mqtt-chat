@@ -1,29 +1,13 @@
 #include <ftxui/ftxui.hpp>
 
-using namespace ftxui;
+#include "model/chat_model.hpp"
+#include "ui/screens/chat_screen.hpp"
 
 int main() {
-    std::string message;
+    ChatModel model;
+    ChatScreen chat(model);
 
-    auto input = Input(
-        &message,
-        "Digite alguma coisa..."
-    );
+    auto app = ftxui::App::Fullscreen();
 
-    auto renderer = Renderer(input, [&] {
-        return vbox({
-            text("mqtt-chat") | bold,
-            separator(),
-            input->Render(),
-            separator(),
-            text("Você digitou: " + message),
-        })
-        | border;
-    });
-
-    auto app = App::Fullscreen();
-
-    app.Loop(renderer);
-
-    return 0;
+    app.Loop(chat.component());
 }

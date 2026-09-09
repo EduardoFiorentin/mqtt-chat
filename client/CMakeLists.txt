@@ -26,6 +26,8 @@ FetchContent_MakeAvailable(ftxui)
 
 add_executable(mqtt-chat
     src/main.cpp
+    src/ui/screens/base_screen.cpp
+    src/ui/screens/chat_screen.cpp
 )
 
 target_link_libraries(mqtt-chat PRIVATE
