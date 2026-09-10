@@ -1,4 +1,6 @@
 #include "chat_screen.hpp"
+#include "../../model/chat_model.hpp"
+
 
 using namespace ftxui;
 
@@ -7,7 +9,7 @@ namespace {
 Element makeMessageBubble(const Message& message) {
     return hbox({
         filler(),
-        paragraph(message.text)
+        paragraph(message.text())
             | border
             | size(WIDTH, LESS_THAN, 60),
     });

@@ -1,26 +1,85 @@
-## Fluxo
+# mqtt-chat client Java
 
-O fluxo normal de uso do make fica:
+Cliente desktop JavaFX para o projeto `mqtt-chat`, com estrutura base equivalente ao `client_cpp`.
 
-para compilar:
+## Requisitos
+
+- JDK 21 ou superior
+- Maven 3.8 ou superior
+
+## Estrutura
+
+```txt
+client/
+├── pom.xml
+├── Makefile
+├── scripts/
+│   ├── build.sh
+│   ├── run.sh
+│   └── clean.sh
+└── src/
+    └── main/
+        ├── java/br/edu/mqttchat/client/
+        │   ├── app/
+        │   ├── model/
+        │   └── ui/screens/
+        └── resources/styles/
+```
+
+## Dependências
+
+As bibliotecas ficam declaradas no `pom.xml`:
+
+- JavaFX Controls e FXML
+- Eclipse Paho MQTT v5 Client
+
+Durante a primeira compilação, o Maven baixa as dependências para o cache local. O alvo `build` também copia as libs de runtime para `target/lib`.
+
+A dependência do Paho fica disponível para a próxima etapa do estudo, mas o cliente ainda não implementa conexão, publicação ou assinatura MQTT.
+
+## Compilar
+
+Via Makefile:
+
 ```sh
+cd client
 make
 ```
 
-para compilar e executar.
+Ou via script:
+
 ```sh
+cd client
+./scripts/build.sh
+```
+
+## Executar
+
+Via Makefile:
+
+```sh
+cd client
 make run
 ```
 
-Também deixei:
+Ou via script:
+
 ```sh
-make clean
-make rebuild
-make release
+cd client
+./scripts/run.sh
 ```
 
----
+## Limpar e recompilar
 
-## Ordem de execução
+```sh
+cd client
+make clean
+make rebuild
+```
 
-A primeira execução de make baixa o FTXUI. Nas seguintes ele reutiliza o conteúdo em `build/_deps`, então não recompila/download tudo do zero sem necessidade.
+Os scripts equivalentes são:
+
+```sh
+./scripts/clean.sh
+./scripts/build.sh
+```

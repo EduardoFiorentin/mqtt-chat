@@ -1,24 +1,22 @@
-BUILD_DIR := build
-APP := mqtt-chat
+MVN := mvn
 
-.PHONY: all configure build run clean rebuild release
+.PHONY: all build run clean rebuild release deps
 
 all: build
 
-configure:
-	cmake -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Debug
+build:
+	$(MVN) -DskipTests package dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/lib
 
-build: configure
-	cmake --build $(BUILD_DIR) --parallel
+deps:
+	$(MVN) dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/lib
 
-run: build
-	./$(BUILD_DIR)/$(APP)
+run:
+	$(MVN) javafx:run
 
 release:
-	cmake -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Release
-	cmake --build $(BUILD_DIR) --parallel
+	$(MVN) -DskipTests package dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/lib
 
 clean:
-	rm -rf $(BUILD_DIR)
+	$(MVN) clean
 
 rebuild: clean build
