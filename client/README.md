@@ -22,7 +22,10 @@ client/
         ├── java/br/edu/mqttchat/client/
         │   ├── app/
         │   ├── model/
-        │   └── ui/screens/
+        │   └── ui/
+        │       ├── navigation/
+        │       ├── panels/
+        │       └── screens/
 ```
 
 ## Dependências

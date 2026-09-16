@@ -1,0 +1,233 @@
+package br.edu.mqttchat.client.ui.screens;
+
+import br.edu.mqttchat.client.model.ChatModel;
+import br.edu.mqttchat.client.ui.navigation.MenuSelection;
+import br.edu.mqttchat.client.ui.navigation.PrimaryMenuOption;
+import br.edu.mqttchat.client.ui.navigation.SecondaryMenuOption;
+import br.edu.mqttchat.client.ui.panels.ChatPanel;
+import java.util.List;
+import javafx.collections.FXCollections;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+
+/**
+ * Exibe a tela principal da aplicação.
+ *
+ * Esta tela usa a estrutura comum de {@link BaseScreen} e decide qual conteúdo
+ * central deve aparecer para cada combinação de menu geral e menu secundário.
+ * Ela funciona como ponto de composição das áreas de usuários, contatos e grupos.
+ *
+ * @see BaseScreen
+ * @see MenuSelection
+ * @since 0.1.0
+ */
+public final class MainScreen extends BaseScreen {
+    private final ChatModel model;
+    private final ChatPanel chatPanel;
+
+    /**
+     * Cria a tela principal.
+     *
+     * Recebe o modelo compartilhado da aplicação e inicializa os painéis
+     * reutilizáveis usados pelas opções de menu, preservando estado entre trocas
+     * de seleção.
+     *
+     * @param model modelo de dados usado pelas áreas da tela principal
+     */
+    public MainScreen(ChatModel model) {
+        this.model = model;
+        this.chatPanel = new ChatPanel(model);
+    }
+
+    /**
+     * Renderiza o conteúdo central selecionado.
+     *
+     * A seleção recebida vem da base comum da tela. Quando existe uma opção
+     * secundária, ela tem prioridade para decidir o conteúdo; quando não existe,
+     * a decisão usa apenas a opção geral.
+     *
+     * @param selection seleção atual dos menus laterais
+     * @return nó JavaFX que deve ocupar a área central
+     * @see BaseScreen#renderContent(MenuSelection)
+     */
+    @Override
+    protected Node renderContent(MenuSelection selection) {
+        return selection.secondary()
+                .map(this::renderSecondaryContent)
+                .orElseGet(() -> renderPrimaryContent(selection.primary()));
+    }
+
+    /**
+     * Renderiza conteúdo baseado apenas no menu geral.
+     *
+     * Este caminho atende opções gerais sem submenu, como usuários, e também
+     * fornece estados de orientação caso uma seção com submenu esteja sem opção
+     * específica selecionada.
+     *
+     * @param primary opção geral selecionada
+     * @return nó JavaFX correspondente à opção geral
+     */
+    private Node renderPrimaryContent(PrimaryMenuOption primary) {
+        return switch (primary) {
+            case USERS -> renderUsers();
+            case CONTACTS -> renderEmptySection("Contatos", "Selecione uma opção de contatos.");
+            case GROUPS -> renderEmptySection("Grupos", "Selecione uma opção de grupos.");
+        };
+    }
+
+    /**
+     * Renderiza conteúdo baseado no menu secundário.
+     *
+     * Cada opção específica aponta para um método pequeno e dedicado, mantendo o
+     * roteamento visual concentrado e fácil de ampliar quando novas telas forem
+     * adicionadas.
+     *
+     * @param secondary opção específica selecionada
+     * @return nó JavaFX correspondente à opção secundária
+     */
+    private Node renderSecondaryContent(SecondaryMenuOption secondary) {
+        return switch (secondary) {
+            case CHATS -> chatPanel.view();
+            case RECEIVED_REQUESTS -> renderReceivedRequests();
+            case SENT_REQUESTS -> renderSentRequests();
+            case ALL_GROUPS -> renderGroups();
+            case CREATE_GROUP -> renderCreateGroup();
+        };
+    }
+
+    /**
+     * Renderiza a área de usuários.
+     *
+     * Mostra os usuários conhecidos pelo modelo em uma lista simples. Por ser uma
+     * opção geral sem submenu, ela aparece assim que o item Usuários é selecionado
+     * no primeiro menu lateral.
+     *
+     * @return nó JavaFX com a lista de usuários
+     */
+    private Node renderUsers() {
+        return renderListSection("Usuários", model.users(), "Nenhum usuário cadastrado.");
+    }
+
+    /**
+     * Renderiza as solicitações recebidas.
+     *
+     * Mostra a lista de pedidos de contato recebidos. Enquanto não houver dados, a
+     * própria lista apresenta uma mensagem vazia consistente com o restante da
+     * interface.
+     *
+     * @return nó JavaFX com solicitações de contato recebidas
+     */
+    private Node renderReceivedRequests() {
+        return renderListSection(
+                "Solicitações recebidas",
+                model.receivedContactRequests(),
+                "Nenhuma solicitação recebida."
+        );
+    }
+
+    /**
+     * Renderiza as solicitações enviadas.
+     *
+     * Mostra a lista de pedidos de contato enviados pelo usuário. O método usa o
+     * mesmo helper de listas para manter o comportamento visual uniforme.
+     *
+     * @return nó JavaFX com solicitações de contato enviadas
+     */
+    private Node renderSentRequests() {
+        return renderListSection(
+                "Solicitações enviadas",
+                model.sentContactRequests(),
+                "Nenhuma solicitação enviada."
+        );
+    }
+
+    /**
+     * Renderiza a área de grupos.
+     *
+     * Exibe todos os grupos conhecidos pelo modelo. A lista é reconstruída ao
+     * selecionar a opção, refletindo grupos criados anteriormente na sessão.
+     *
+     * @return nó JavaFX com a lista de grupos
+     */
+    private Node renderGroups() {
+        return renderListSection("Todos os grupos", model.groups(), "Nenhum grupo criado.");
+    }
+
+    /**
+     * Renderiza o formulário de criação de grupo.
+     *
+     * Monta um campo de texto e um botão para incluir um novo grupo no modelo. A
+     * mensagem de status orienta o usuário quando o nome está vazio e confirma a
+     * criação quando a inclusão é aceita.
+     *
+     * @return nó JavaFX com formulário de criação de grupo
+     */
+    private Node renderCreateGroup() {
+        Label title = new Label("Criar grupo");
+        TextField groupName = new TextField();
+        groupName.setPromptText("Nome do grupo");
+
+        Label status = new Label();
+        Button create = new Button("Criar");
+        create.setOnAction(event -> {
+            String name = groupName.getText().trim();
+            if (model.addGroup(name)) {
+                groupName.clear();
+                status.setText("Grupo criado: " + name);
+                return;
+            }
+            status.setText("Informe o nome do grupo.");
+        });
+
+        HBox actions = new HBox(12, groupName, create);
+        actions.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(groupName, Priority.ALWAYS);
+
+        VBox content = new VBox(12, title, actions, status);
+        content.setAlignment(Pos.TOP_LEFT);
+        return content;
+    }
+
+    /**
+     * Renderiza uma seção baseada em lista.
+     *
+     * Cria um título e uma {@link ListView} preenchida com os itens informados. Se
+     * a lista estiver vazia, o componente exibe a mensagem de placeholder
+     * recebida pelo chamador.
+     *
+     * @param title título da seção
+     * @param items itens que devem aparecer na lista
+     * @param emptyMessage mensagem exibida quando não houver itens
+     * @return nó JavaFX com título e lista
+     */
+    private Node renderListSection(String title, List<String> items, String emptyMessage) {
+        Label sectionTitle = new Label(title);
+        ListView<String> list = new ListView<>(FXCollections.observableArrayList(items));
+        list.setPlaceholder(new Label(emptyMessage));
+
+        VBox content = new VBox(12, sectionTitle, list);
+        VBox.setVgrow(list, Priority.ALWAYS);
+        return content;
+    }
+
+    /**
+     * Renderiza uma seção informativa sem lista.
+     *
+     * Este helper mantém estados vazios e mensagens de orientação com a mesma
+     * estrutura básica das demais áreas da tela principal.
+     *
+     * @param title título da seção
+     * @param message mensagem exibida no corpo da seção
+     * @return nó JavaFX com título e mensagem
+     */
+    private Node renderEmptySection(String title, String message) {
+        return new VBox(12, new Label(title), new Label(message));
+    }
+}

@@ -1,4 +1,4 @@
-package br.edu.mqttchat.client.ui.screens;
+package br.edu.mqttchat.client.ui.panels;
 
 import br.edu.mqttchat.client.model.ChatModel;
 import br.edu.mqttchat.client.model.Conversation;
@@ -21,83 +21,90 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 /**
- * Exibe a tela principal de conversa.
+ * Renderiza o painel de chats.
  *
- * A tela combina a lista de conversas, o histórico de mensagens da conversa
- * selecionada e o campo de composição. Ela usa o {@link ChatModel} para ler e
- * atualizar os dados exibidos, mantendo a navegação de saída em um callback.
+ * Este componente monta a experiência central de conversas usada em
+ * Contatos > Chats. Ele mantém a lista de conversas, o histórico da conversa
+ * selecionada e o compositor de mensagem reunidos em um painel reutilizável.
  *
  * @see ChatModel
  * @see Conversation
  * @see Message
  * @since 0.1.0
  */
-public final class ChatScreen extends BaseScreen {
+public final class ChatPanel {
     private static final DateTimeFormatter MESSAGE_TIME = DateTimeFormatter.ofPattern("HH:mm")
             .withZone(ZoneId.systemDefault());
 
     private final ChatModel model;
-    private final Runnable backToEntry;
     private final ListView<Conversation> conversationList;
     private final ListView<Message> messageList = new ListView<>();
     private final TextField messageInput = new TextField();
+    private final Label conversationTitle = new Label();
+    private final Node view;
 
     /**
-     * Cria a tela de chat.
+     * Cria o painel de chats.
      *
-     * Recebe o modelo de dados que será exibido e a ação de retorno para a tela
-     * inicial. Durante a criação, prepara as listas de conversas e mensagens para
-     * mostrar os itens com células customizadas.
+     * Recebe o modelo que fornece as conversas e guarda um nó raiz único para
+     * evitar recriar controles ou registrar listeners repetidos sempre que o menu
+     * volta para a opção de chats.
      *
      * @param model modelo que fornece conversas e recebe novas mensagens
-     * @param backToEntry ação chamada para voltar à tela inicial
      */
-    public ChatScreen(ChatModel model, Runnable backToEntry) {
+    public ChatPanel(ChatModel model) {
         this.model = model;
-        this.backToEntry = backToEntry;
         this.conversationList = new ListView<>(FXCollections.observableArrayList(model.conversations()));
 
         configureConversationList();
         configureMessageList();
+        this.view = renderView();
     }
 
     /**
-     * Renderiza o conteúdo completo do chat.
+     * Retorna a visualização do painel.
      *
-     * Organiza a tela em três regiões: barra lateral de conversas, área central de
-     * mensagens e compositor inferior. O resultado é colocado na área central
-     * definida por {@link BaseScreen}.
+     * O mesmo nó é reutilizado enquanto a tela principal alterna entre opções de
+     * menu, preservando seleção, texto digitado e histórico visual do chat.
      *
-     * @return nó JavaFX com a estrutura visual do chat
-     * @see BaseScreen#renderContent()
+     * @return nó JavaFX que representa o painel de chats
      */
-    @Override
-    protected Node renderContent() {
+    public Node view() {
+        return view;
+    }
+
+    /**
+     * Renderiza a estrutura principal do painel.
+     *
+     * Organiza a lista de conversas à esquerda, as mensagens no centro e o
+     * compositor na base. Essa estrutura fica restrita ao conteúdo central da
+     * aplicação, sem controlar os menus globais.
+     *
+     * @return nó JavaFX com a estrutura completa do painel
+     */
+    private Node renderView() {
         BorderPane chat = new BorderPane();
-        chat.setLeft(renderSidebar());
+        chat.setLeft(renderConversationList());
         chat.setCenter(renderMessages());
         chat.setBottom(renderComposer());
-        BorderPane.setMargin(chat.getBottom(), new Insets(12, 18, 18, 18));
+        BorderPane.setMargin(chat.getBottom(), new Insets(12, 0, 0, 0));
         return chat;
     }
 
     /**
-     * Renderiza a barra lateral de conversas.
+     * Renderiza a lista de conversas.
      *
-     * Cria o título da seção, reaproveita a lista de conversas configurada no
-     * construtor e adiciona o botão que aciona o retorno para a tela inicial.
+     * Cria uma coluna com título e lista de conversas, deixando a lista crescer
+     * verticalmente para ocupar o espaço disponível no painel.
      *
-     * @return nó JavaFX que representa a barra lateral
+     * @return nó JavaFX com a lista de conversas do chat
      */
-    private Node renderSidebar() {
+    private Node renderConversationList() {
         Label title = new Label("Conversas");
 
-        Button disconnect = new Button("Sair");
-        disconnect.setOnAction(event -> backToEntry.run());
-
-        VBox sidebar = new VBox(12, title, conversationList, disconnect);
-        sidebar.setPadding(new Insets(18));
-        sidebar.setPrefWidth(260);
+        VBox sidebar = new VBox(12, title, conversationList);
+        sidebar.setPadding(new Insets(0, 18, 0, 0));
+        sidebar.setPrefWidth(240);
         VBox.setVgrow(conversationList, Priority.ALWAYS);
         return sidebar;
     }
@@ -105,27 +112,13 @@ public final class ChatScreen extends BaseScreen {
     /**
      * Renderiza a área de mensagens.
      *
-     * Mantém o título sincronizado com a conversa selecionada, atualiza o histórico
-     * sempre que a seleção muda e prepara a lista que exibirá cada mensagem.
+     * Monta o título da conversa selecionada e a lista que exibe o histórico de
+     * mensagens. A lista cresce para preencher a área central restante.
      *
-     * @return nó JavaFX com título da conversa e lista de mensagens
+     * @return nó JavaFX com título e histórico de mensagens
      */
     private Node renderMessages() {
-        Label title = new Label();
-
-        conversationList.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, selected) -> {
-            title.setText(selected == null ? "" : selected.name());
-            refreshMessages(selected);
-        });
-
-        Conversation selected = conversationList.getSelectionModel().getSelectedItem();
-        if (selected != null) {
-            title.setText(selected.name());
-            refreshMessages(selected);
-        }
-
-        VBox content = new VBox(10, title, messageList);
-        content.setPadding(new Insets(18, 18, 0, 18));
+        VBox content = new VBox(10, conversationTitle, messageList);
         VBox.setVgrow(messageList, Priority.ALWAYS);
         return content;
     }
@@ -134,7 +127,7 @@ public final class ChatScreen extends BaseScreen {
      * Renderiza o compositor de mensagens.
      *
      * Configura o campo de texto para enviar com Enter, cria o botão de envio e
-     * organiza ambos em uma linha que cresce junto com a largura disponível.
+     * organiza os controles em linha para compor novas mensagens.
      *
      * @return nó JavaFX com campo de texto e botão de envio
      */
@@ -158,12 +151,10 @@ public final class ChatScreen extends BaseScreen {
     /**
      * Configura a lista de conversas.
      *
-     * Seleciona a primeira conversa como padrão e define uma fábrica de células
-     * que exibe apenas o nome de cada conversa, mantendo a renderização da lista
-     * simples e previsível.
+     * Define como cada conversa aparece na lista, observa alterações de seleção e
+     * seleciona a primeira conversa disponível para preencher o painel inicial.
      */
     private void configureConversationList() {
-        conversationList.getSelectionModel().selectFirst();
         conversationList.setCellFactory(list -> new ListCell<>() {
             /**
              * Atualiza a célula de conversa.
@@ -185,6 +176,11 @@ public final class ChatScreen extends BaseScreen {
                 setText(conversation.name());
             }
         });
+        conversationList.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, selected) -> {
+            conversationTitle.setText(selected == null ? "" : selected.name());
+            refreshMessages(selected);
+        });
+        conversationList.getSelectionModel().selectFirst();
     }
 
     /**

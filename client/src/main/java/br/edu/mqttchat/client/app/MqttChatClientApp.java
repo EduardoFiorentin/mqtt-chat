@@ -22,36 +22,17 @@ public final class MqttChatClientApp extends Application {
      *
      * O JavaFX chama este método depois de inicializar o runtime gráfico. A
      * implementação cria um {@link ChatModel}, conecta esse modelo ao
-     * {@link SceneNavigator}, posiciona a tela inicial e exibe o {@link Stage}.
+     * {@link SceneNavigator}, posiciona a tela principal e exibe o {@link Stage}.
      *
      * @param stage janela principal criada pelo JavaFX para a aplicação
-     * @see SceneNavigator#showEntry()
+     * @see SceneNavigator#showMain()
      */
     @Override
     public void start(Stage stage) {
-
-        /*
-        Stage - equivalente à janela do SO
-        objeto usado para comunicação com a camada inferior do JavaFX
-
-        Stage        - janela
-        Scene        - conteúdo da janela
-        root Node    - nodo principal
-        Node         - formam uma árvore de nodos que montam os componentes 
-
-        A lógica seguida é: 
-        - Criar uma cena principal que vai para dentro do Stage (SceneNavigator)
-        - Alterar os componentes da cena criada (evita criar uma janela nova ao mudar de tela)
-            - A troca acontece apenas mudando o root Node na Cena
-        
-        Existe um set dentro de SceneNavigator para cada tela possível. 
-        Usamos eles para fazer a troca entre cenas. 
-        */
-
         ChatModel chatModel = new ChatModel();
 
         SceneNavigator navigator = new SceneNavigator(stage, chatModel);
-        navigator.showEntry();
+        navigator.showMain();
         stage.show();
     }
 
