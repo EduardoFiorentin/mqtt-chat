@@ -45,14 +45,12 @@ public final class ChatScreen extends BaseScreen {
         chat.setLeft(renderSidebar());
         chat.setCenter(renderMessages());
         chat.setBottom(renderComposer());
-        chat.getStyleClass().add("chat-screen");
         BorderPane.setMargin(chat.getBottom(), new Insets(12, 18, 18, 18));
         return chat;
     }
 
     private Node renderSidebar() {
         Label title = new Label("Conversas");
-        title.getStyleClass().add("section-title");
 
         Button disconnect = new Button("Sair");
         disconnect.setOnAction(event -> backToEntry.run());
@@ -60,14 +58,12 @@ public final class ChatScreen extends BaseScreen {
         VBox sidebar = new VBox(12, title, conversationList, disconnect);
         sidebar.setPadding(new Insets(18));
         sidebar.setPrefWidth(260);
-        sidebar.getStyleClass().add("sidebar");
         VBox.setVgrow(conversationList, Priority.ALWAYS);
         return sidebar;
     }
 
     private Node renderMessages() {
         Label title = new Label();
-        title.getStyleClass().add("topic-label");
 
         conversationList.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, selected) -> {
             title.setText(selected == null ? "" : selected.name());
@@ -95,13 +91,11 @@ public final class ChatScreen extends BaseScreen {
         });
 
         Button send = new Button("Enviar");
-        send.getStyleClass().add("primary-button");
         send.setOnAction(event -> sendMessage());
 
         HBox composer = new HBox(12, messageInput, send);
         composer.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(messageInput, Priority.ALWAYS);
-        composer.getStyleClass().add("composer");
         return composer;
     }
 
@@ -132,14 +126,11 @@ public final class ChatScreen extends BaseScreen {
                 }
 
                 Label meta = new Label(MESSAGE_TIME.format(message.createdAt()));
-                meta.getStyleClass().add("message-meta");
 
                 Label text = new Label(message.text());
                 text.setWrapText(true);
 
                 VBox bubble = new VBox(4, meta, text);
-                bubble.getStyleClass().add("message-bubble");
-                bubble.getStyleClass().add("message-outbound");
 
                 setText(null);
                 setGraphic(bubble);

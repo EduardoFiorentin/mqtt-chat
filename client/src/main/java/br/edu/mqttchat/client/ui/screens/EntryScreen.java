@@ -27,23 +27,19 @@ public final class EntryScreen extends BaseScreen {
                 "Grupos"
         ));
         menu.getSelectionModel().selectFirst();
-        menu.getStyleClass().add("entry-menu");
         menu.setPrefWidth(240);
 
         VBox panel = new VBox(16, sectionTitle("Principal"), buildActions());
         panel.setAlignment(Pos.TOP_LEFT);
-        panel.getStyleClass().add("content-panel");
         HBox.setHgrow(panel, Priority.ALWAYS);
 
         HBox content = new HBox(18, menu, panel);
         content.setPadding(new Insets(18));
-        content.getStyleClass().add("screen-content");
         return content;
     }
 
     private Node buildActions() {
         Button open = new Button("Abrir chat");
-        open.getStyleClass().add("primary-button");
         open.setDefaultButton(true);
         open.setOnAction(event -> openChat.run());
 
@@ -54,7 +50,6 @@ public final class EntryScreen extends BaseScreen {
 
     private static Label sectionTitle(String text) {
         Label label = new Label(text);
-        label.getStyleClass().add("section-title");
         return label;
     }
 }

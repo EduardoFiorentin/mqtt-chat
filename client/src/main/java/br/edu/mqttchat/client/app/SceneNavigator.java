@@ -4,7 +4,6 @@ import br.edu.mqttchat.client.model.ChatModel;
 import br.edu.mqttchat.client.ui.screens.BaseScreen;
 import br.edu.mqttchat.client.ui.screens.ChatScreen;
 import br.edu.mqttchat.client.ui.screens.EntryScreen;
-import java.net.URL;
 import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
@@ -18,11 +17,6 @@ public final class SceneNavigator {
         this.stage = stage;
         this.chatModel = chatModel;
         this.scene = new Scene(new StackPane(), 980, 640);
-
-        URL stylesheet = getClass().getResource("/styles/app.css");
-        if (stylesheet != null) {
-            scene.getStylesheets().add(stylesheet.toExternalForm());
-        }
 
         stage.setTitle("mqtt-chat");
         stage.setMinWidth(820);

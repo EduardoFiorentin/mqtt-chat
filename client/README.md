@@ -23,7 +23,6 @@ client/
         │   ├── app/
         │   ├── model/
         │   └── ui/screens/
-        └── resources/styles/
 ```
 
 ## Dependências
