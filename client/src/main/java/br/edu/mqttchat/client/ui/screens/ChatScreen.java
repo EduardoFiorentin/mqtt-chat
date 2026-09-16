@@ -20,6 +20,18 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+/**
+ * Exibe a tela principal de conversa.
+ *
+ * A tela combina a lista de conversas, o histórico de mensagens da conversa
+ * selecionada e o campo de composição. Ela usa o {@link ChatModel} para ler e
+ * atualizar os dados exibidos, mantendo a navegação de saída em um callback.
+ *
+ * @see ChatModel
+ * @see Conversation
+ * @see Message
+ * @since 0.1.0
+ */
 public final class ChatScreen extends BaseScreen {
     private static final DateTimeFormatter MESSAGE_TIME = DateTimeFormatter.ofPattern("HH:mm")
             .withZone(ZoneId.systemDefault());
@@ -30,6 +42,16 @@ public final class ChatScreen extends BaseScreen {
     private final ListView<Message> messageList = new ListView<>();
     private final TextField messageInput = new TextField();
 
+    /**
+     * Cria a tela de chat.
+     *
+     * Recebe o modelo de dados que será exibido e a ação de retorno para a tela
+     * inicial. Durante a criação, prepara as listas de conversas e mensagens para
+     * mostrar os itens com células customizadas.
+     *
+     * @param model modelo que fornece conversas e recebe novas mensagens
+     * @param backToEntry ação chamada para voltar à tela inicial
+     */
     public ChatScreen(ChatModel model, Runnable backToEntry) {
         this.model = model;
         this.backToEntry = backToEntry;
@@ -39,6 +61,16 @@ public final class ChatScreen extends BaseScreen {
         configureMessageList();
     }
 
+    /**
+     * Renderiza o conteúdo completo do chat.
+     *
+     * Organiza a tela em três regiões: barra lateral de conversas, área central de
+     * mensagens e compositor inferior. O resultado é colocado na área central
+     * definida por {@link BaseScreen}.
+     *
+     * @return nó JavaFX com a estrutura visual do chat
+     * @see BaseScreen#renderContent()
+     */
     @Override
     protected Node renderContent() {
         BorderPane chat = new BorderPane();
@@ -49,6 +81,14 @@ public final class ChatScreen extends BaseScreen {
         return chat;
     }
 
+    /**
+     * Renderiza a barra lateral de conversas.
+     *
+     * Cria o título da seção, reaproveita a lista de conversas configurada no
+     * construtor e adiciona o botão que aciona o retorno para a tela inicial.
+     *
+     * @return nó JavaFX que representa a barra lateral
+     */
     private Node renderSidebar() {
         Label title = new Label("Conversas");
 
@@ -62,6 +102,14 @@ public final class ChatScreen extends BaseScreen {
         return sidebar;
     }
 
+    /**
+     * Renderiza a área de mensagens.
+     *
+     * Mantém o título sincronizado com a conversa selecionada, atualiza o histórico
+     * sempre que a seleção muda e prepara a lista que exibirá cada mensagem.
+     *
+     * @return nó JavaFX com título da conversa e lista de mensagens
+     */
     private Node renderMessages() {
         Label title = new Label();
 
@@ -82,6 +130,14 @@ public final class ChatScreen extends BaseScreen {
         return content;
     }
 
+    /**
+     * Renderiza o compositor de mensagens.
+     *
+     * Configura o campo de texto para enviar com Enter, cria o botão de envio e
+     * organiza ambos em uma linha que cresce junto com a largura disponível.
+     *
+     * @return nó JavaFX com campo de texto e botão de envio
+     */
     private Node renderComposer() {
         messageInput.setPromptText("Digite uma mensagem...");
         messageInput.setOnKeyPressed(event -> {
@@ -99,9 +155,26 @@ public final class ChatScreen extends BaseScreen {
         return composer;
     }
 
+    /**
+     * Configura a lista de conversas.
+     *
+     * Seleciona a primeira conversa como padrão e define uma fábrica de células
+     * que exibe apenas o nome de cada conversa, mantendo a renderização da lista
+     * simples e previsível.
+     */
     private void configureConversationList() {
         conversationList.getSelectionModel().selectFirst();
         conversationList.setCellFactory(list -> new ListCell<>() {
+            /**
+             * Atualiza a célula de conversa.
+             *
+             * O JavaFX chama este método ao reutilizar células da lista. Quando a
+             * célula está vazia, o texto é limpo; quando há conversa, o nome dela
+             * passa a ser exibido.
+             *
+             * @param conversation conversa associada à célula atual
+             * @param empty indica se a célula está vazia
+             */
             @Override
             protected void updateItem(Conversation conversation, boolean empty) {
                 super.updateItem(conversation, empty);
@@ -114,9 +187,26 @@ public final class ChatScreen extends BaseScreen {
         });
     }
 
+    /**
+     * Configura a lista de mensagens.
+     *
+     * Define o texto mostrado quando não há mensagens e cria uma fábrica de
+     * células que monta a representação visual de cada mensagem com horário e
+     * conteúdo textual.
+     */
     private void configureMessageList() {
         messageList.setPlaceholder(new Label("Nenhuma mensagem ainda."));
         messageList.setCellFactory(list -> new ListCell<>() {
+            /**
+             * Atualiza a célula de mensagem.
+             *
+             * O JavaFX chama este método quando uma célula precisa representar uma
+             * mensagem diferente. A implementação limpa células vazias e monta um
+             * bloco com horário e texto para mensagens válidas.
+             *
+             * @param message mensagem associada à célula atual
+             * @param empty indica se a célula está vazia
+             */
             @Override
             protected void updateItem(Message message, boolean empty) {
                 super.updateItem(message, empty);
@@ -138,6 +228,13 @@ public final class ChatScreen extends BaseScreen {
         });
     }
 
+    /**
+     * Envia a mensagem digitada.
+     *
+     * Lê a conversa selecionada e o texto do campo de entrada. Caso ambos sejam
+     * válidos, delega a criação da mensagem ao modelo, atualiza a lista exibida e
+     * limpa o campo para a próxima digitação.
+     */
     private void sendMessage() {
         Conversation selected = conversationList.getSelectionModel().getSelectedItem();
         String text = messageInput.getText().trim();
@@ -150,6 +247,15 @@ public final class ChatScreen extends BaseScreen {
         messageInput.clear();
     }
 
+    /**
+     * Atualiza as mensagens exibidas.
+     *
+     * Sincroniza a lista visual com o histórico da conversa informada. Quando não
+     * há conversa selecionada, a lista é limpa; quando há mensagens, a visualização
+     * rola até o item mais recente.
+     *
+     * @param conversation conversa cujas mensagens devem ser exibidas
+     */
     private void refreshMessages(Conversation conversation) {
         if (conversation == null) {
             messageList.getItems().clear();
