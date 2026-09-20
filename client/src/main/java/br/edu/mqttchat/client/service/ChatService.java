@@ -7,6 +7,7 @@ import java.util.List;
 import br.edu.mqttchat.client.model.ConversationModel;
 import br.edu.mqttchat.client.model.MessageModel;
 import br.edu.mqttchat.client.model.UserModel;
+import javafx.application.Platform;
 
 /**
  * Mantém o estado de conversas do cliente.
@@ -27,9 +28,10 @@ public final class ChatService {
     private final List<String> receivedContactRequests = new ArrayList<>();
     private final List<String> sentContactRequests = new ArrayList<>();
     private final List<String> groups = new ArrayList<>(List.of("Grupo MQTT"));
-    private final List<ConversationModel> conversations = new ArrayList<>(List.of(new ConversationModel("Joao"),
-            new ConversationModel("Maria"),
-            new ConversationModel("Grupo MQTT")
+    private final List<ConversationModel> conversations = new ArrayList<>(List.of(
+        new ConversationModel("Joao"),
+        new ConversationModel("Maria"),
+        new ConversationModel("Grupo MQTT")
     ));
 
     /**
@@ -100,15 +102,17 @@ public final class ChatService {
     /**
      * Adiciona uma mensagem de texto à conversa informada.
      *
-     * Cria uma nova {@link MessageModel} com o horário atual e a inclui no histórico da
-     * {@link ConversationModel}. O método mantém a tela desacoplada da forma como as
-     * mensagens são construídas.
+     * Cria uma nova {@link MessageModel} com o horário atual e agenda sua inclusão
+     * no histórico da {@link ConversationModel} na JavaFX Application Thread. Esse
+     * comportamento torna o método seguro tanto para ações da interface quanto para
+     * futuros callbacks executados em threads de rede.
      *
      * @param conversation conversa que receberá a mensagem
      * @param text conteúdo textual digitado pelo usuário
      */
     public void addMessage(ConversationModel conversation, String text) {
-        conversation.addMessage(new MessageModel(text));
+        final MessageModel message = new MessageModel(text);
+        Platform.runLater(() -> conversation.addMessage(message));
     }
 
     /**

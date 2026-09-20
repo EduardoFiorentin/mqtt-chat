@@ -7,6 +7,7 @@ import br.edu.mqttchat.client.model.ConversationModel;
 import br.edu.mqttchat.client.model.MessageModel;
 import br.edu.mqttchat.client.service.ChatService;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -42,6 +43,16 @@ public final class ChatPanel {
     private final ListView<MessageModel> messageList = new ListView<>();
     private final TextField messageInput = new TextField();
     private final Label conversationTitle = new Label();
+    private final ListChangeListener<MessageModel> autoScrollListener = change -> {
+        while (change.next()) {
+            if (change.wasAdded()) {
+                final int lastIndex = messageList.getItems().size() - 1;
+                if (lastIndex >= 0) {
+                    messageList.scrollTo(lastIndex);
+                }
+            }
+        }
+    };
     private final Node view;
 
     /**
@@ -55,6 +66,8 @@ public final class ChatPanel {
      */
     public ChatPanel(ChatService model) {
         this.model = model;
+
+        // observableArrayList cria uma lista que emite eventos quando algo é alterado
         this.conversationList = new ListView<>(FXCollections.observableArrayList(model.conversations()));
 
         configureConversationList();
@@ -152,8 +165,10 @@ public final class ChatPanel {
     /**
      * Configura a lista de conversas.
      *
-     * Define como cada conversa aparece na lista, observa alterações de seleção e
-     * seleciona a primeira conversa disponível para preencher o painel inicial.
+     * Define como cada conversa aparece na lista, associa as mensagens da conversa
+     * selecionada diretamente à lista visual e gerencia o listener de rolagem. Ao
+     * trocar a seleção, o listener é removido da conversa anterior antes de ser
+     * registrado na nova, evitando retenções desnecessárias.
      */
     private void configureConversationList() {
         conversationList.setCellFactory(list -> new ListCell<>() {
@@ -178,8 +193,19 @@ public final class ChatPanel {
             }
         });
         conversationList.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, selected) -> {
-            conversationTitle.setText(selected == null ? "" : selected.name());
-            refreshMessages(selected);
+            if (oldValue != null) {
+                oldValue.messages().removeListener(autoScrollListener);
+            }
+
+            if (selected == null) {
+                conversationTitle.setText("");
+                messageList.setItems(FXCollections.emptyObservableList());
+                return;
+            }
+
+            conversationTitle.setText(selected.name());
+            messageList.setItems(selected.messages());
+            selected.messages().addListener(autoScrollListener);
         });
         conversationList.getSelectionModel().selectFirst();
     }
@@ -229,40 +255,17 @@ public final class ChatPanel {
      * Envia a mensagem digitada.
      *
      * Lê a conversa selecionada e o texto do campo de entrada. Caso ambos sejam
-     * válidos, delega a criação da mensagem ao modelo, atualiza a lista exibida e
-     * limpa o campo para a próxima digitação.
+     * válidos, delega a criação da mensagem ao serviço e limpa o campo. A lista
+     * visual reage à alteração observável do modelo, sem sincronização imperativa.
      */
     private void sendMessage() {
-        ConversationModel selected = conversationList.getSelectionModel().getSelectedItem();
-        String text = messageInput.getText().trim();
+        final ConversationModel selected = conversationList.getSelectionModel().getSelectedItem();
+        final String text = messageInput.getText().trim();
         if (selected == null || text.isEmpty()) {
             return;
         }
 
         model.addMessage(selected, text);
-        refreshMessages(selected);
         messageInput.clear();
-    }
-
-    /**
-     * Atualiza as mensagens exibidas.
-     *
-     * Sincroniza a lista visual com o histórico da conversa informada. Quando não
-     * há conversa selecionada, a lista é limpa; quando há mensagens, a visualização
-     * rola até o item mais recente.
-     *
-     * @param conversation conversa cujas mensagens devem ser exibidas
-     */
-    private void refreshMessages(ConversationModel conversation) {
-        if (conversation == null) {
-            messageList.getItems().clear();
-            return;
-        }
-
-        messageList.getItems().setAll(conversation.messages());
-        int lastIndex = messageList.getItems().size() - 1;
-        if (lastIndex >= 0) {
-            messageList.scrollTo(lastIndex);
-        }
     }
 }

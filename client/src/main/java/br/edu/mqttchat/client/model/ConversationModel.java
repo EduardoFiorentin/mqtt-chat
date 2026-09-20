@@ -1,22 +1,21 @@
 package br.edu.mqttchat.client.model;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 
 /**
  * Representa uma conversa do chat.
  *
  * Guarda o nome exibido para a conversa e a sequência de mensagens associadas a
- * ela. A lista interna pode ser alterada apenas pelo próprio pacote do modelo,
- * enquanto consumidores externos recebem uma visão não modificável dos dados.
+ * ela. A coleção observável é criada uma única vez e mantida durante todo o ciclo
+ * de vida da conversa, permitindo que a interface reaja às suas mutações.
  *
  * @see MessageModel
  * @since 0.1.0
  */
 public final class ConversationModel {
     private final String name;
-    private final List<MessageModel> messages = new ArrayList<>();
+    private final ObservableList<MessageModel> messages = FXCollections.observableArrayList();
 
     /**
      * Cria uma conversa com o nome informado.
@@ -46,22 +45,23 @@ public final class ConversationModel {
     /**
      * Retorna as mensagens da conversa.
      *
-     * A lista retornada é uma visão não modificável da coleção interna. Ela reflete
-     * as mensagens atuais, mas impede que a interface ou outros consumidores
-     * alterem a coleção diretamente.
+     * A mesma instância observável é retornada durante todo o ciclo de vida da
+     * conversa. Consumidores podem registrar listeners ou associá-la diretamente a
+     * controles JavaFX; a escrita deve continuar concentrada em
+     * {@link #addMessage(MessageModel)}.
      *
      * @return mensagens associadas à conversa
      */
-    public List<MessageModel> messages() {
-        return Collections.unmodifiableList(messages);
+    public ObservableList<MessageModel> messages() {
+        return messages;
     }
 
     /**
      * Adiciona uma mensagem à conversa.
      *
-     * Este método possui visibilidade de pacote para manter a escrita concentrada
-     * no modelo, permitindo que {@link ChatModel} controle a criação e inclusão de
-     * mensagens sem expor a lista mutável.
+     * A coleção é mutada sem ser substituída, preservando bindings e listeners já
+     * registrados. O chamador deve garantir que a operação ocorra na JavaFX
+     * Application Thread.
      *
      * @param message mensagem que será anexada ao histórico da conversa
      */
