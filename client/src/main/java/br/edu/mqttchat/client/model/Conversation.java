@@ -65,7 +65,7 @@ public final class Conversation {
      *
      * @param message mensagem que será anexada ao histórico da conversa
      */
-    void addMessage(Message message) {
+    public void addMessage(Message message) {
         messages.add(message);
     }
 }

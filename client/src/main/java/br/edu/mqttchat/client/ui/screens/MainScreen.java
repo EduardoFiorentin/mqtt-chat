@@ -1,11 +1,12 @@
 package br.edu.mqttchat.client.ui.screens;
 
-import br.edu.mqttchat.client.model.ChatModel;
+import java.util.List;
+
+import br.edu.mqttchat.client.service.ChatService;
 import br.edu.mqttchat.client.ui.navigation.MenuSelection;
 import br.edu.mqttchat.client.ui.navigation.PrimaryMenuOption;
 import br.edu.mqttchat.client.ui.navigation.SecondaryMenuOption;
 import br.edu.mqttchat.client.ui.panels.ChatPanel;
-import java.util.List;
 import javafx.collections.FXCollections;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -29,7 +30,7 @@ import javafx.scene.layout.VBox;
  * @since 0.1.0
  */
 public final class MainScreen extends BaseScreen {
-    private final ChatModel model;
+    private final ChatService model;
     private final ChatPanel chatPanel;
 
     /**
@@ -41,7 +42,7 @@ public final class MainScreen extends BaseScreen {
      *
      * @param model modelo de dados usado pelas áreas da tela principal
      */
-    public MainScreen(ChatModel model) {
+    public MainScreen(ChatService model) {
         this.model = model;
         this.chatPanel = new ChatPanel(model);
     }

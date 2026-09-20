@@ -1,8 +1,11 @@
-package br.edu.mqttchat.client.model;
+package br.edu.mqttchat.client.service;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+
+import br.edu.mqttchat.client.model.Conversation;
+import br.edu.mqttchat.client.model.Message;
 
 /**
  * Mantém o estado de conversas do cliente.
@@ -15,7 +18,7 @@ import java.util.List;
  * @see Message
  * @since 0.1.0
  */
-public final class ChatModel {
+public final class ChatService {
     private final List<String> users = new ArrayList<>(List.of("Joao", "Maria"));
     private final List<String> receivedContactRequests = new ArrayList<>();
     private final List<String> sentContactRequests = new ArrayList<>();

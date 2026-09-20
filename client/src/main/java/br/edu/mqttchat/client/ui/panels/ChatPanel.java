@@ -1,10 +1,11 @@
 package br.edu.mqttchat.client.ui.panels;
 
-import br.edu.mqttchat.client.model.ChatModel;
-import br.edu.mqttchat.client.model.Conversation;
-import br.edu.mqttchat.client.model.Message;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+
+import br.edu.mqttchat.client.model.ChatService;
+import br.edu.mqttchat.client.model.Conversation;
+import br.edu.mqttchat.client.model.Message;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -27,7 +28,7 @@ import javafx.scene.layout.VBox;
  * Contatos > Chats. Ele mantém a lista de conversas, o histórico da conversa
  * selecionada e o compositor de mensagem reunidos em um painel reutilizável.
  *
- * @see ChatModel
+ * @see ChatService
  * @see Conversation
  * @see Message
  * @since 0.1.0
@@ -36,7 +37,7 @@ public final class ChatPanel {
     private static final DateTimeFormatter MESSAGE_TIME = DateTimeFormatter.ofPattern("HH:mm")
             .withZone(ZoneId.systemDefault());
 
-    private final ChatModel model;
+    private final ChatService model;
     private final ListView<Conversation> conversationList;
     private final ListView<Message> messageList = new ListView<>();
     private final TextField messageInput = new TextField();
@@ -52,7 +53,7 @@ public final class ChatPanel {
      *
      * @param model modelo que fornece conversas e recebe novas mensagens
      */
-    public ChatPanel(ChatModel model) {
+    public ChatPanel(ChatService model) {
         this.model = model;
         this.conversationList = new ListView<>(FXCollections.observableArrayList(model.conversations()));
 

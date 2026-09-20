@@ -1,6 +1,6 @@
 package br.edu.mqttchat.client.app;
 
-import br.edu.mqttchat.client.model.ChatModel;
+import br.edu.mqttchat.client.service.ChatService;
 import javafx.application.Application;
 import javafx.stage.Stage;
 
@@ -13,7 +13,7 @@ import javafx.stage.Stage;
  *
  * @see Application
  * @see SceneNavigator
- * @see ChatModel
+ * @see ChatService
  * @since 0.1.0
  */
 public final class MqttChatClientApp extends Application {
@@ -21,7 +21,7 @@ public final class MqttChatClientApp extends Application {
      * Monta a janela principal da aplicação.
      *
      * O JavaFX chama este método depois de inicializar o runtime gráfico. A
-     * implementação cria um {@link ChatModel}, conecta esse modelo ao
+     * implementação cria um {@link ChatService}, conecta esse modelo ao
      * {@link SceneNavigator}, posiciona a tela principal e exibe o {@link Stage}.
      *
      * @param stage janela principal criada pelo JavaFX para a aplicação
@@ -29,7 +29,7 @@ public final class MqttChatClientApp extends Application {
      */
     @Override
     public void start(Stage stage) {
-        ChatModel chatModel = new ChatModel();
+        ChatService chatModel = new ChatService();
 
         SceneNavigator navigator = new SceneNavigator(stage, chatModel);
         navigator.showMain();

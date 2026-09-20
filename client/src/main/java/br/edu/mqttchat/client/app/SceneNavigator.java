@@ -1,6 +1,6 @@
 package br.edu.mqttchat.client.app;
 
-import br.edu.mqttchat.client.model.ChatModel;
+import br.edu.mqttchat.client.service.ChatService;
 import br.edu.mqttchat.client.ui.screens.BaseScreen;
 import br.edu.mqttchat.client.ui.screens.MainScreen;
 import javafx.scene.Scene;
@@ -20,7 +20,7 @@ import javafx.stage.Stage;
  * @since 0.1.0
  */
 public final class SceneNavigator {
-    private final ChatModel chatModel;
+    private final ChatService chatModel;
     private final Scene scene;
 
     /**
@@ -33,7 +33,7 @@ public final class SceneNavigator {
      * @param stage janela principal fornecida pelo JavaFX
      * @param chatModel modelo de dados compartilhado pelas telas do cliente
      */
-    public SceneNavigator(Stage stage, ChatModel chatModel) {
+    public SceneNavigator(Stage stage, ChatService chatModel) {
         this.chatModel = chatModel;
         this.scene = new Scene(new StackPane(), 980, 640);
 
