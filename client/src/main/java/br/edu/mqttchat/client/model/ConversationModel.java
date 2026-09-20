@@ -11,12 +11,12 @@ import java.util.List;
  * ela. A lista interna pode ser alterada apenas pelo próprio pacote do modelo,
  * enquanto consumidores externos recebem uma visão não modificável dos dados.
  *
- * @see Message
+ * @see MessageModel
  * @since 0.1.0
  */
-public final class Conversation {
+public final class ConversationModel {
     private final String name;
-    private final List<Message> messages = new ArrayList<>();
+    private final List<MessageModel> messages = new ArrayList<>();
 
     /**
      * Cria uma conversa com o nome informado.
@@ -27,7 +27,7 @@ public final class Conversation {
      *
      * @param name nome visível da conversa
      */
-    public Conversation(String name) {
+    public ConversationModel(String name) {
         this.name = name;
     }
 
@@ -52,7 +52,7 @@ public final class Conversation {
      *
      * @return mensagens associadas à conversa
      */
-    public List<Message> messages() {
+    public List<MessageModel> messages() {
         return Collections.unmodifiableList(messages);
     }
 
@@ -65,7 +65,7 @@ public final class Conversation {
      *
      * @param message mensagem que será anexada ao histórico da conversa
      */
-    public void addMessage(Message message) {
+    public void addMessage(MessageModel message) {
         messages.add(message);
     }
 }

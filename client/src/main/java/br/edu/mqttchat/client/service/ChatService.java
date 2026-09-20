@@ -4,8 +4,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import br.edu.mqttchat.client.model.Conversation;
-import br.edu.mqttchat.client.model.Message;
+import br.edu.mqttchat.client.model.ConversationModel;
+import br.edu.mqttchat.client.model.MessageModel;
+import br.edu.mqttchat.client.model.UserModel;
 
 /**
  * Mantém o estado de conversas do cliente.
@@ -14,19 +15,21 @@ import br.edu.mqttchat.client.model.Message;
  * com MQTT ainda não está conectada. Ele fornece dados iniciais para usuários,
  * contatos, grupos e conversas, além de controlar inclusões feitas pelas telas.
  *
- * @see Conversation
- * @see Message
+ * @see ConversationModel
+ * @see MessageModel
  * @since 0.1.0
  */
 public final class ChatService {
-    private final List<String> users = new ArrayList<>(List.of("Joao", "Maria"));
+    private final List<UserModel> users = new ArrayList<>(List.of(
+        new UserModel("João", false),
+        new UserModel("Judas", false)
+    ));
     private final List<String> receivedContactRequests = new ArrayList<>();
     private final List<String> sentContactRequests = new ArrayList<>();
     private final List<String> groups = new ArrayList<>(List.of("Grupo MQTT"));
-    private final List<Conversation> conversations = new ArrayList<>(List.of(
-            new Conversation("Joao"),
-            new Conversation("Maria"),
-            new Conversation("Grupo MQTT")
+    private final List<ConversationModel> conversations = new ArrayList<>(List.of(new ConversationModel("Joao"),
+            new ConversationModel("Maria"),
+            new ConversationModel("Grupo MQTT")
     ));
 
     /**
@@ -38,7 +41,7 @@ public final class ChatService {
      *
      * @return usuários conhecidos pelo cliente
      */
-    public List<String> users() {
+    public List<UserModel> users() {
         return Collections.unmodifiableList(users);
     }
 
@@ -90,22 +93,22 @@ public final class ChatService {
      *
      * @return conversas conhecidas pelo cliente
      */
-    public List<Conversation> conversations() {
+    public List<ConversationModel> conversations() {
         return Collections.unmodifiableList(conversations);
     }
 
     /**
      * Adiciona uma mensagem de texto à conversa informada.
      *
-     * Cria uma nova {@link Message} com o horário atual e a inclui no histórico da
-     * {@link Conversation}. O método mantém a tela desacoplada da forma como as
+     * Cria uma nova {@link MessageModel} com o horário atual e a inclui no histórico da
+     * {@link ConversationModel}. O método mantém a tela desacoplada da forma como as
      * mensagens são construídas.
      *
      * @param conversation conversa que receberá a mensagem
      * @param text conteúdo textual digitado pelo usuário
      */
-    public void addMessage(Conversation conversation, String text) {
-        conversation.addMessage(new Message(text));
+    public void addMessage(ConversationModel conversation, String text) {
+        conversation.addMessage(new MessageModel(text));
     }
 
     /**

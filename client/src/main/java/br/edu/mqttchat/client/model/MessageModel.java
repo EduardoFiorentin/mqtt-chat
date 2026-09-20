@@ -14,7 +14,7 @@ import java.time.Instant;
  * @see Instant
  * @since 0.1.0
  */
-public record Message(String text, Instant createdAt) {
+public record MessageModel(String text, Instant createdAt) {
     /**
      * Cria uma mensagem com texto e instante explícitos.
      *
@@ -25,7 +25,7 @@ public record Message(String text, Instant createdAt) {
      * @param text conteúdo textual da mensagem
      * @param createdAt instante de criação da mensagem
      */
-    public Message {
+    public MessageModel {
     }
 
     /**
@@ -37,7 +37,7 @@ public record Message(String text, Instant createdAt) {
      *
      * @param text conteúdo textual da mensagem
      */
-    public Message(String text) {
+    public MessageModel(String text) {
         this(text, Instant.now());
     }
 }

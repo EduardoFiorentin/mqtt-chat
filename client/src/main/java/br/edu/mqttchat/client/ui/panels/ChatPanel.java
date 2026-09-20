@@ -3,9 +3,9 @@ package br.edu.mqttchat.client.ui.panels;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
-import br.edu.mqttchat.client.model.ChatService;
-import br.edu.mqttchat.client.model.Conversation;
-import br.edu.mqttchat.client.model.Message;
+import br.edu.mqttchat.client.model.ConversationModel;
+import br.edu.mqttchat.client.model.MessageModel;
+import br.edu.mqttchat.client.service.ChatService;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -29,8 +29,8 @@ import javafx.scene.layout.VBox;
  * selecionada e o compositor de mensagem reunidos em um painel reutilizável.
  *
  * @see ChatService
- * @see Conversation
- * @see Message
+ * @see ConversationModel
+ * @see MessageModel
  * @since 0.1.0
  */
 public final class ChatPanel {
@@ -38,8 +38,8 @@ public final class ChatPanel {
             .withZone(ZoneId.systemDefault());
 
     private final ChatService model;
-    private final ListView<Conversation> conversationList;
-    private final ListView<Message> messageList = new ListView<>();
+    private final ListView<ConversationModel> conversationList;
+    private final ListView<MessageModel> messageList = new ListView<>();
     private final TextField messageInput = new TextField();
     private final Label conversationTitle = new Label();
     private final Node view;
@@ -168,7 +168,7 @@ public final class ChatPanel {
              * @param empty indica se a célula está vazia
              */
             @Override
-            protected void updateItem(Conversation conversation, boolean empty) {
+            protected void updateItem(ConversationModel conversation, boolean empty) {
                 super.updateItem(conversation, empty);
                 if (empty || conversation == null) {
                     setText(null);
@@ -205,7 +205,7 @@ public final class ChatPanel {
              * @param empty indica se a célula está vazia
              */
             @Override
-            protected void updateItem(Message message, boolean empty) {
+            protected void updateItem(MessageModel message, boolean empty) {
                 super.updateItem(message, empty);
                 if (empty || message == null) {
                     setGraphic(null);
@@ -233,7 +233,7 @@ public final class ChatPanel {
      * limpa o campo para a próxima digitação.
      */
     private void sendMessage() {
-        Conversation selected = conversationList.getSelectionModel().getSelectedItem();
+        ConversationModel selected = conversationList.getSelectionModel().getSelectedItem();
         String text = messageInput.getText().trim();
         if (selected == null || text.isEmpty()) {
             return;
@@ -253,7 +253,7 @@ public final class ChatPanel {
      *
      * @param conversation conversa cujas mensagens devem ser exibidas
      */
-    private void refreshMessages(Conversation conversation) {
+    private void refreshMessages(ConversationModel conversation) {
         if (conversation == null) {
             messageList.getItems().clear();
             return;

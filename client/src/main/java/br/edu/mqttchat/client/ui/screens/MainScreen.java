@@ -2,6 +2,7 @@ package br.edu.mqttchat.client.ui.screens;
 
 import java.util.List;
 
+import br.edu.mqttchat.client.model.UserModel;
 import br.edu.mqttchat.client.service.ChatService;
 import br.edu.mqttchat.client.ui.navigation.MenuSelection;
 import br.edu.mqttchat.client.ui.navigation.PrimaryMenuOption;
@@ -113,7 +114,8 @@ public final class MainScreen extends BaseScreen {
      * @return nó JavaFX com a lista de usuários
      */
     private Node renderUsers() {
-        return renderListSection("Usuários", model.users(), "Nenhum usuário cadastrado.");
+        List<String> names = model.users().stream().map(UserModel::name).toList();
+        return renderListSection("Usuários", names, "Nenhum usuário cadastrado.");
     }
 
     /**
