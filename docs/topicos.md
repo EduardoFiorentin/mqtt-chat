@@ -4,20 +4,28 @@ Aqui está uma estrutura formal e detalhada, pronta para ser copiada e colada no
 
 # 1. Definição e Formato dos Tópicos MQTT
 
-Para garantir a organização das mensagens e evitar conflitos no *broker*, a arquitetura do sistema adota uma estrutura hierárquica baseada no prefixo `mqttchat/v1/`. O sistema divide-se em **Tópicos de Controle** (para metadados, presenças e negociações de sessão) e **Tópicos de Conversação** (para o tráfego de mensagens de chat).
+A arquitetura do sistema adota uma estrutura hierárquica baseada no prefixo `mqttchat/v1/`. 
+
+O sistema divide-se em **Tópicos de Controle** (metadados, presença e negociações de sessão) e **Tópicos de Conversação** (tráfego de mensagens de chat).
+
+Todo o armazenamento das informações passadas por tópicos deve ser feito em cada cliente. O broker garante a entrega de cada alteração 1 vez, e os clientes garantes a atualização do seu "banco de dados" local.
+
+
 
 ## 1.1 Tópicos de Controle Globais
 
-Tópicos assinados por **todos** os clientes conectados, utilizados para manter o estado global da aplicação.
+Tópicos assinados por todos os clientes conectados, utilizados para manter o estado global da aplicação.
 
 ### 1.1.1 Presença de Usuários
 
-* **Tópico:** `mqttchat/v1/control/USERS`
+* **Tópico:** `mqttchat/v1/control/users`
 * **Descrição:** Utilizado para anunciar a entrada e saída de usuários no sistema.
+* Cada usuário publica seu status quando entra ou sai do sistema. 
+* Uma configuração de last-will existe para notificar todos que um dos usuários caiu, caso ocorra. 
 
 
-* **Regra de Acesso:** Todos publicam (ao conectar/desconectar) e todos assinam.
-* **Formato do Payload (JSON):**
+* **Regra de Acesso:** Todos publicam e todos assinam.
+* **Payload:**
 ```json
 {
   "id": "nome_do_usuario",
@@ -30,14 +38,15 @@ Tópicos assinados por **todos** os clientes conectados, utilizados para manter 
 
 ### 1.1.2 Metadados de Grupos
 
-* **Tópico:** `mqttchat/v1/control/GROUPS`
-* **Descrição:** Utilizado para divulgar e atualizar as informações estruturais de todos os grupos do sistema.
+* **Tópico:** `mqttchat/v1/control/groups`
+* Usado para divulgação das informações de todos os grupos do sistema
 
+* Todos os usuários assinam e guardam localmente sempre que uma nova publicação ocorre - criação de grupo ou alteração de um existente.
+* Apenas o usuário criador do grupo publica em relação ao seu grupo
+* Todos os outros usuários escutam qualquer alteração e as replicam para um arquivo local
 
-* **Regra de Acesso:** O líder de um grupo publica atualizações; todos os usuários assinam para manter a lista atualizada localmente.
-
-
-* **Formato do Payload (JSON):**
+* **Regra de Acesso:** Todos assinam. Donos de grupos publicam.
+* **Payload:**
 ```json
 {
   "name": "nome_do_grupo",
@@ -51,19 +60,21 @@ Tópicos assinados por **todos** os clientes conectados, utilizados para manter 
 
 ---
 
-## 1.2 Tópico de Controle Individual
+## 1.2 Tópico de Controle
 
-Canal exclusivo para interação de controle com um cliente específico, permitindo o roteamento de solicitações e respostas.
+### 1.2.1 Individual
 
-* **Tópico:** `mqttchat/v1/control/<ID_USUARIO>`
-* **Descrição:** Funciona como a "caixa de entrada" de requisições do usuário `<ID_USUARIO>`. É utilizado para receber propostas de conversas um-a-um, respostas a solicitações enviadas e pedidos para ingressar em grupos liderados pelo proprietário do tópico.
+Canal exclusivo para interação de controle com clientes especficos, permitindo a troca de solicitações e respostas.
+
+* **Tópico:** `mqttchat/v1/control/<id-usuário>`
+* **Descrição:** Funciona como a "caixa de entrada" de requisições do usuário. É utilizado para receber propostas de conversas um-a-um, respostas a solicitações enviadas e pedidos para ingressar em grupos liderados pelo proprietário do tópico.
 
 
-* **Regra de Acesso:** **Apenas** o usuário `<ID_USUARIO>` assina seu próprio tópico. Qualquer outro usuário do sistema pode publicar neste tópico.
+* **Regra de Acesso:** Apenas o usuário assina seu próprio tópico. Qualquer outro usuário do sistema pode publicar neste tópico.
 
 
-* **Formatos de Payload (JSON) por tipo de requisição:**
-* **a) Solicitação de Conversa 1x1:**
+* **Payload por tipo de requisição:**
+* **Solicitação de Conversa 1x1:**
 ```json
 {
   "type": "chat_request",
@@ -73,18 +84,33 @@ Canal exclusivo para interação de controle com um cliente específico, permiti
 ```
 
 
-* **b) Aceite de Conversa 1x1:**
+* **Aceite de Conversa 1x1:**
 ```json
 {
   "type": "chat_accept",
   "from": "id_solicitado",
   "session_topic": "mqttchat/v1/chat/personal/<ID_X>_<ID_Y>_<TIMESTAMP>"
 }
+```
 
+* **Rejeite de Conversa 1x1:**
+```json
+{
+  "type": "chat_reject",
+  "from": "id_solicitado",
+  "session_topic": null
+}
 ```
 
 
-* **c) Solicitação de Ingresso em Grupo (enviada ao líder do grupo):**
+### 1.2.2 Grupos
+
+Para entrar em um grupo, o usuário deve solicitar no tópico de controle do administrador.
+Este, por sua vez, pode aceitar ou rejeitar a entrada.
+
+* **Solicitação de Ingresso em Grupo**
+* Solicitação é publicada no tópico de controle do lider.
+* Id do lider de todos os grupos é conhecido por todos.
 ```json
 {
   "type": "group_join_request",
@@ -94,9 +120,27 @@ Canal exclusivo para interação de controle com um cliente específico, permiti
 
 ```
 
+* **Aceite de Entrada em grupo:**
+* Ao aceitar, o administrador: 
+  * Publica o aceite no tópico de controle do solicitante;
+  * Publica uma atualização do grupo no tópico global de grupos incluíndo o novo membro na lista de membros.
+```json
+{
+  "type": "group_join_accept",
+  "from": "id_solicitado",
+  "session_topic": "mqttchat/v1/chat/group/<group_conversation_id>"
+}
+```
 
-
-
+* **Rejeite de Conversa 1x1:**
+  * Ao rejeitar, o adm apenas publica no tópico de controle do solicitante a rejeição.
+```json
+{
+  "type": "group_join_reject",
+  "from": "id_solicitado",
+  "session_topic": null
+}
+```
 
 ---
 
@@ -125,9 +169,13 @@ Canais destinados exclusivamente ao tráfego de mensagens de texto entre usuári
 
 ### 1.3.2 Conversa em Grupo
 
-* **Tópico:** `mqttchat/v1/chat/group/<NOME_DO_GRUPO>`
-* **Descrição:** Canal estático gerado no momento da criação de um novo grupo.
+A conversa em grupos é feita por um tópico conhecido apenas pelos membros do grupo.
 
+Quando ingressa, o novo membro recebe no payload do seu aceite um tópico onde deve se inscrever para acessar as conversas do grupo.
+
+Toda a conversa é feita por um canal estático gerado no momento da criação de um novo grupo.
+
+* **Tópico de conversa:** `mqttchat/v1/chat/group/<id-sec-grupo>`
 
 * **Regra de Acesso:** Apenas os usuários presentes na lista de `members` (definida no tópico global `GROUPS`) devem assinar e publicar neste tópico.
 
@@ -141,3 +189,5 @@ Canais destinados exclusivamente ao tráfego de mensagens de texto entre usuári
 }
 
 ```
+
+
