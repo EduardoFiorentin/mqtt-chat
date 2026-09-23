@@ -34,7 +34,7 @@ import javafx.scene.layout.VBox;
  * @see MessageModel
  * @since 0.1.0
  */
-public final class ChatPanel {
+public final class ChatPanel implements Panel {
     private static final DateTimeFormatter MESSAGE_TIME = DateTimeFormatter.ofPattern("HH:mm")
             .withZone(ZoneId.systemDefault());
 
@@ -83,6 +83,7 @@ public final class ChatPanel {
      *
      * @return nó JavaFX que representa o painel de chats
      */
+    @Override
     public Node view() {
         return view;
     }

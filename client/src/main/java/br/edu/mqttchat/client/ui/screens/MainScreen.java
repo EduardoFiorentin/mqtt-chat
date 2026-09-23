@@ -2,12 +2,13 @@ package br.edu.mqttchat.client.ui.screens;
 
 import java.util.List;
 
-import br.edu.mqttchat.client.model.UserModel;
 import br.edu.mqttchat.client.service.ChatService;
 import br.edu.mqttchat.client.ui.navigation.MenuSelection;
 import br.edu.mqttchat.client.ui.navigation.PrimaryMenuOption;
 import br.edu.mqttchat.client.ui.navigation.SecondaryMenuOption;
 import br.edu.mqttchat.client.ui.panels.ChatPanel;
+import br.edu.mqttchat.client.ui.panels.Panel;
+import br.edu.mqttchat.client.ui.panels.UsersPanel;
 import javafx.collections.FXCollections;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -32,7 +33,8 @@ import javafx.scene.layout.VBox;
  */
 public final class MainScreen extends BaseScreen {
     private final ChatService model;
-    private final ChatPanel chatPanel;
+    private final Panel chatPanel;
+    private final Panel usersPanel;
 
     /**
      * Cria a tela principal.
@@ -46,6 +48,7 @@ public final class MainScreen extends BaseScreen {
     public MainScreen(ChatService model) {
         this.model = model;
         this.chatPanel = new ChatPanel(model);
+        this.usersPanel = new UsersPanel(model);
     }
 
     /**
@@ -78,7 +81,7 @@ public final class MainScreen extends BaseScreen {
      */
     private Node renderPrimaryContent(PrimaryMenuOption primary) {
         return switch (primary) {
-            case USERS -> renderUsers();
+            case USERS -> usersPanel.view();
             case CONTACTS -> renderEmptySection("Contatos", "Selecione uma opção de contatos.");
             case GROUPS -> renderEmptySection("Grupos", "Selecione uma opção de grupos.");
         };
@@ -102,20 +105,6 @@ public final class MainScreen extends BaseScreen {
             case ALL_GROUPS -> renderGroups();
             case CREATE_GROUP -> renderCreateGroup();
         };
-    }
-
-    /**
-     * Renderiza a área de usuários.
-     *
-     * Mostra os usuários conhecidos pelo modelo em uma lista simples. Por ser uma
-     * opção geral sem submenu, ela aparece assim que o item Usuários é selecionado
-     * no primeiro menu lateral.
-     *
-     * @return nó JavaFX com a lista de usuários
-     */
-    private Node renderUsers() {
-        List<String> names = model.users().stream().map(UserModel::name).toList();
-        return renderListSection("Usuários", names, "Nenhum usuário cadastrado.");
     }
 
     /**

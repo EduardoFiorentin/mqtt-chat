@@ -22,8 +22,8 @@ import javafx.application.Platform;
  */
 public final class ChatService {
     private final List<UserModel> users = new ArrayList<>(List.of(
-        new UserModel("João", false),
-        new UserModel("Judas", false)
+        new UserModel("123", "João", false),
+        new UserModel("321", "Judas", false)
     ));
     private final List<String> receivedContactRequests = new ArrayList<>();
     private final List<String> sentContactRequests = new ArrayList<>();
