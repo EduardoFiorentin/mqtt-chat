@@ -6,6 +6,8 @@ import br.edu.mqttchat.client.service.GroupService;
 import br.edu.mqttchat.client.service.UserService;
 import br.edu.mqttchat.client.ui.screens.BaseScreen;
 import br.edu.mqttchat.client.ui.screens.MainScreen;
+import br.edu.mqttchat.client.ui.screens.UserSelectionScreen;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
@@ -69,7 +71,14 @@ public final class SceneNavigator {
      * @see MainScreen
      */
     public void showMain() {
-        setScreen(new MainScreen(chatService, userService, contactService, groupService));
+        setScreen(new MainScreen(chatService, userService, contactService, groupService).view());
+    }
+
+    /**
+     * Exibe a escolha do usuário local antes da tela principal.
+     */
+    public void showUserSelection() {
+        setScreen(new UserSelectionScreen(userService, this::showMain).view());
     }
 
     /**
@@ -81,7 +90,7 @@ public final class SceneNavigator {
      *
      * @param screen tela que deve ocupar a cena principal
      */
-    private void setScreen(BaseScreen screen) {
-        scene.setRoot(screen.view());
+    private void setScreen(Parent screen) {
+        scene.setRoot(screen);
     }
 }

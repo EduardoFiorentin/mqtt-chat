@@ -23,6 +23,8 @@ public final class App {
     private final MessageDispatcher dispatcher;
     private final MqttClientWrapper mqtt;
 
+    private final String USER_NAME = "client-eduardo";
+
     public App() {
         chatService = new ChatService();
         userService = new UserService();
@@ -35,7 +37,7 @@ public final class App {
         try {
             mqtt = new MqttClientWrapper(
                     "tcp://localhost:1883",
-                    "client-eduardo",
+                    USER_NAME,
                     dispatcher::dispatch
             );
             mqtt.connect();

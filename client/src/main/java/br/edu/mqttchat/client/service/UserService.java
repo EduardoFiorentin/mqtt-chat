@@ -1,6 +1,7 @@
 package br.edu.mqttchat.client.service;
 
 import java.util.Objects;
+import java.util.Optional;
 
 import br.edu.mqttchat.client.model.UserModel;
 import javafx.application.Platform;
@@ -23,6 +24,7 @@ public final class UserService {
         new UserModel("321", "Judas", false)
     );
     private final ObservableList<UserModel> readOnlyUsers = FXCollections.unmodifiableObservableList(users);
+    private UserModel connectedUser;
 
     /**
      * Retorna os usuários conhecidos.
@@ -35,6 +37,24 @@ public final class UserService {
      */
     public ObservableList<UserModel> users() {
         return readOnlyUsers;
+    }
+
+    /**
+     * Retorna o usuário que está usando esta instância da aplicação.
+     *
+     * @return usuário conectado, ou vazio enquanto nenhum usuário for selecionado
+     */
+    public Optional<UserModel> connectedUser() {
+        return Optional.ofNullable(connectedUser);
+    }
+
+    /**
+     * Define o usuário que está usando esta instância da aplicação.
+     *
+     * @param user usuário escolhido na tela inicial
+     */
+    public void setConnectedUser(UserModel user) {
+        connectedUser = Objects.requireNonNull(user, "user não pode ser nulo");
     }
 
     /**

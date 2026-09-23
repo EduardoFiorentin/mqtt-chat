@@ -26,7 +26,7 @@ public final class MqttChatClientApp extends Application {
      * {@link SceneNavigator}, posiciona a tela principal e exibe o {@link Stage}.
      *
      * @param stage janela principal criada pelo JavaFX para a aplicação
-     * @see SceneNavigator#showMain()
+     * @see SceneNavigator#showUserSelection()
      */
     @Override
     public void init() {
@@ -42,7 +42,7 @@ public final class MqttChatClientApp extends Application {
                 app.contactService(),
                 app.groupService()
         );
-        navigator.showMain();
+        navigator.showUserSelection();
         stage.show();
     }
 
