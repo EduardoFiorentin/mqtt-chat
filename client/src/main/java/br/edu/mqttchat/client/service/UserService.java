@@ -3,7 +3,10 @@ package br.edu.mqttchat.client.service;
 import java.util.Objects;
 import java.util.Optional;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import br.edu.mqttchat.client.model.UserModel;
+import br.edu.mqttchat.client.protocol.models.PresenceMessage;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -20,6 +23,7 @@ import javafx.collections.transformation.FilteredList;
  */
 public final class UserService {
     // controle de usuários
+    private final ObjectMapper objectMapper = new ObjectMapper();
     private ObservableList<UserModel> users; 
     
     // lista de usuários observável e interagível no sistema
@@ -43,6 +47,21 @@ public final class UserService {
         );
 
         readOnlyUsers = FXCollections.unmodifiableObservableList(filteredUsers);
+    }
+
+    public void handleIncomingMessage(String topic, String payload) {
+        
+        try {
+            if(topic.equals("teste/online")) {
+                PresenceMessage presence = 
+                    objectMapper.readValue(payload, PresenceMessage.class);
+
+                updateUserStatus(presence.id(), presence.status());
+            }
+                
+        } catch (Exception e) {
+            System.err.println("[UserService] Erro no HandleIncommingMessage: "+ e.toString());
+        }
     }
 
     /**

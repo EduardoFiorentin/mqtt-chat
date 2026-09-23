@@ -4,6 +4,8 @@ import java.util.Optional;
 
 import org.eclipse.paho.mqttv5.common.MqttException;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import br.edu.mqttchat.client.model.UserModel;
 import br.edu.mqttchat.client.service.ChatService;
 import br.edu.mqttchat.client.service.ContactService;
@@ -19,6 +21,7 @@ import br.edu.mqttchat.client.transport.mqtt.MqttClientWrapper;
  * A classe JavaFX fica responsável apenas pelo ciclo de vida da janela.
  */
 public final class App {
+    private final ObjectMapper objectMapper = new ObjectMapper();
     private final ChatService chatService;
     private final UserService userService;
     private final ContactService contactService;
@@ -45,6 +48,7 @@ public final class App {
 
     private void configureDispatcher() {
         dispatcher.register("chat/private/", chatService::handleIncomingMessage);
+        dispatcher.register("teste/online", userService::handleIncomingMessage);
 
         dispatcher.register(
             "chat/group/",
@@ -85,6 +89,18 @@ public final class App {
             mqtt.subscribe("chat/private/#");
             mqtt.subscribe("chat/group/#");
             mqtt.subscribe("control/user/" + user.id());
+
+            // mqtt.subscribe("teste/online");
+
+            // // A - 123
+            // // B - 321
+
+            // try {
+            //     PresenceMessage pm = new PresenceMessage("321", true);
+            //     mqtt.publish("teste/online", objectMapper.writeValueAsString(pm));
+            // } 
+            // catch (Exception e) {}
+
 
         } catch (MqttException exception) {
             throw new IllegalStateException(
