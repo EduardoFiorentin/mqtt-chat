@@ -3,11 +3,14 @@ package br.edu.mqttchat.client.service;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 import br.edu.mqttchat.client.model.ConversationModel;
 import br.edu.mqttchat.client.model.MessageModel;
 import br.edu.mqttchat.client.model.UserModel;
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 
 /**
  * Mantém o estado de conversas do cliente.
@@ -21,10 +24,15 @@ import javafx.application.Platform;
  * @since 0.1.0
  */
 public final class ChatService {
-    private final List<UserModel> users = new ArrayList<>(List.of(
-        new UserModel("123", "João", false),
+    
+    // controle de usuários
+    private final ObservableList<UserModel> users = FXCollections.observableArrayList(
+        new UserModel("123", "João", true),
         new UserModel("321", "Judas", false)
-    ));
+    );
+    private final ObservableList<UserModel> readOnlyUsers = FXCollections.unmodifiableObservableList(users);
+
+
     private final List<String> receivedContactRequests = new ArrayList<>();
     private final List<String> sentContactRequests = new ArrayList<>();
     private final List<String> groups = new ArrayList<>(List.of("Grupo MQTT"));
@@ -37,14 +45,64 @@ public final class ChatService {
     /**
      * Retorna os usuários conhecidos.
      *
-     * A lista retornada é uma visão não modificável da coleção interna, permitindo
-     * que a interface mostre os usuários sem alterar diretamente o estado do
-     * modelo.
+     * A lista retornada é uma visão observável e não modificável da coleção
+     * interna. Alterações realizadas pelo serviço são propagadas imediatamente aos
+     * controles JavaFX associados, sem permitir que a interface altere o estado.
      *
      * @return usuários conhecidos pelo cliente
      */
-    public List<UserModel> users() {
-        return Collections.unmodifiableList(users);
+    public ObservableList<UserModel> users() {
+        return readOnlyUsers;
+    }
+
+    /**
+     * Adiciona um usuário conhecido.
+     *
+     * A inclusão é agendada na JavaFX Application Thread para permitir que este
+     * método seja chamado com segurança por callbacks executados em background.
+     *
+     * @param user usuário que será adicionado
+     */
+    public void addUser(UserModel user) {
+        final UserModel newUser = Objects.requireNonNull(user, "user não pode ser nulo");
+        Platform.runLater(() -> users.add(newUser));
+    }
+
+    /**
+     * Remove o usuário identificado pelo ID informado.
+     *
+     * A remoção é agendada na JavaFX Application Thread e gera automaticamente um
+     * evento para os controles associados à lista observável.
+     *
+     * @param userId identificador do usuário que será removido
+     */
+    public void removeUser(String userId) {
+        final String id = Objects.requireNonNull(userId, "userId não pode ser nulo");
+        Platform.runLater(() -> users.removeIf(user -> user.id().equals(id)));
+    }
+
+    /**
+     * Atualiza o estado online do usuário identificado.
+     *
+     * Como {@link UserModel} é imutável, o item atual é substituído por uma nova
+     * instância. Essa substituição ocorre na JavaFX Application Thread e emite um
+     * evento de alteração na lista observável, atualizando imediatamente a célula
+     * correspondente no painel de usuários.
+     *
+     * @param userId identificador do usuário
+     * @param online {@code true} para online; {@code false} para offline
+     */
+    public void updateUserStatus(String userId, boolean online) {
+        final String id = Objects.requireNonNull(userId, "userId não pode ser nulo");
+        Platform.runLater(() -> {
+            for (int index = 0; index < users.size(); index++) {
+                final UserModel current = users.get(index);
+                if (current.id().equals(id) && !Objects.equals(current.status(), online)) {
+                    users.set(index, new UserModel(current.id(), current.name(), online));
+                    return;
+                }
+            }
+        });
     }
 
     /**

@@ -2,12 +2,16 @@ package br.edu.mqttchat.client.ui.panels;
 
 import br.edu.mqttchat.client.model.UserModel;
 import br.edu.mqttchat.client.service.ChatService;
-import javafx.collections.FXCollections;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
 
 /**
  * Renderiza o painel de usuários conhecidos pelo cliente.
@@ -20,9 +24,8 @@ import javafx.scene.layout.VBox;
  * @since 0.1.0
  */
 public final class UsersPanel implements Panel {
+    private final ListView<UserModel> usersView;
     private final Node view;
-
-    ListView<UserModel> usersView = new ListView<>(FXCollections.observableArrayList());
 
     /**
      * Cria o painel com os usuários fornecidos pelo serviço.
@@ -31,14 +34,43 @@ public final class UsersPanel implements Panel {
      */
     public UsersPanel(ChatService service) {
         final Label title = new Label("Usuários");
-        final ListView<String> users = new ListView<>(FXCollections.observableArrayList(
-                service.users().stream().map(UserModel::name).toList()
-        ));
-        users.setPlaceholder(new Label("Nenhum usuário cadastrado."));
+        this.usersView = new ListView<>(service.users());
+        configureUsersView();
 
-        final VBox content = new VBox(12, title, users);
-        VBox.setVgrow(users, Priority.ALWAYS);
+        final VBox content = new VBox(12, title, usersView);
+        VBox.setVgrow(usersView, Priority.ALWAYS);
         this.view = content;
+    }
+
+    /**
+     * Configura a representação reativa dos usuários.
+     *
+     * A lista visual utiliza diretamente a lista observável do serviço. Quando um
+     * usuário é adicionado, removido ou substituído após uma mudança de status, o
+     * JavaFX atualiza apenas as células afetadas.
+     */
+    private void configureUsersView() {
+        usersView.setPlaceholder(new Label("Nenhum usuário cadastrado."));
+        usersView.setCellFactory(list -> new ListCell<>() {
+            @Override
+            protected void updateItem(UserModel user, boolean empty) {
+                super.updateItem(user, empty);
+                setText(null);
+
+                if (empty || user == null) {
+                    setGraphic(null);
+                    return;
+                }
+
+                final boolean online = Boolean.TRUE.equals(user.status());
+                final Circle indicator = new Circle(5, online ? Color.SEAGREEN : Color.GRAY);
+                final Label name = new Label(user.name());
+                final Label status = new Label(online ? "Online" : "Offline");
+                final HBox content = new HBox(8, indicator, name, status);
+                content.setAlignment(Pos.CENTER_LEFT);
+                setGraphic(content);
+            }
+        });
     }
 
     /**
