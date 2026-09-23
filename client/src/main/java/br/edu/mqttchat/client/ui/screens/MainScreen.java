@@ -52,10 +52,10 @@ public final class MainScreen extends BaseScreen {
      * @param groupService serviço de grupos
      */
     public MainScreen(
-            ChatService chatService,
-            UserService userService,
-            ContactService contactService,
-            GroupService groupService
+        ChatService chatService,
+        UserService userService,
+        ContactService contactService,
+        GroupService groupService
     ) {
         this.contactService = contactService;
         this.groupService = groupService;
@@ -77,8 +77,8 @@ public final class MainScreen extends BaseScreen {
     @Override
     protected Node renderContent(MenuSelection selection) {
         return selection.secondary()
-                .map(this::renderSecondaryContent)
-                .orElseGet(() -> renderPrimaryContent(selection.primary()));
+            .map(this::renderSecondaryContent)
+            .orElseGet(() -> renderPrimaryContent(selection.primary()));
     }
 
     /**

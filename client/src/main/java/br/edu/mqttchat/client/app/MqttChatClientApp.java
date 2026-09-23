@@ -36,13 +36,16 @@ public final class MqttChatClientApp extends Application {
     @Override
     public void start(Stage stage) {
         final SceneNavigator navigator = new SceneNavigator(
-                stage,
-                app.chatService(),
-                app.userService(),
-                app.contactService(),
-                app.groupService()
+            stage,
+            app.chatService(),
+            app.userService(),
+            app.contactService(),
+            app.groupService()
         );
-        navigator.showUserSelection();
+        navigator.showUserSelection(() -> {
+            app.connectMqtt();
+            navigator.showMain();
+        });
         stage.show();
     }
 

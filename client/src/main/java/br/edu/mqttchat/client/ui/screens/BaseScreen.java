@@ -121,9 +121,9 @@ public abstract class BaseScreen {
      * @param contentArea área central que recebe o conteúdo renderizado
      */
     private void configurePrimaryMenu(
-            ListView<PrimaryMenuOption> primaryMenu,
-            ListView<SecondaryMenuOption> secondaryMenu,
-            StackPane contentArea
+        ListView<PrimaryMenuOption> primaryMenu,
+        ListView<SecondaryMenuOption> secondaryMenu,
+        StackPane contentArea
     ) {
         primaryMenu.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, selected) -> {
             if (selected == null) {
@@ -155,9 +155,9 @@ public abstract class BaseScreen {
      * @param contentArea área central que recebe o conteúdo renderizado
      */
     private void configureSecondaryMenu(
-            ListView<PrimaryMenuOption> primaryMenu,
-            ListView<SecondaryMenuOption> secondaryMenu,
-            StackPane contentArea
+        ListView<PrimaryMenuOption> primaryMenu,
+        ListView<SecondaryMenuOption> secondaryMenu,
+        StackPane contentArea
     ) {
         secondaryMenu.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, selected) -> {
             PrimaryMenuOption primary = primaryMenu.getSelectionModel().getSelectedItem();

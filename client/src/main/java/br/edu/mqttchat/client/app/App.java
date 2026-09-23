@@ -1,7 +1,10 @@
 package br.edu.mqttchat.client.app;
 
+import java.util.Optional;
+
 import org.eclipse.paho.mqttv5.common.MqttException;
 
+import br.edu.mqttchat.client.model.UserModel;
 import br.edu.mqttchat.client.service.ChatService;
 import br.edu.mqttchat.client.service.ContactService;
 import br.edu.mqttchat.client.service.GroupService;
@@ -21,9 +24,9 @@ public final class App {
     private final ContactService contactService;
     private final GroupService groupService;
     private final MessageDispatcher dispatcher;
-    private final MqttClientWrapper mqtt;
+    private  MqttClientWrapper mqtt;
 
-    private final String USER_NAME = "client-eduardo";
+    // private final String USER_NAME = "client-eduardo";
 
     public App() {
         chatService = new ChatService();
@@ -33,43 +36,57 @@ public final class App {
 
         dispatcher = new MessageDispatcher();
         configureDispatcher();
-
-        try {
-            mqtt = new MqttClientWrapper(
-                    "tcp://localhost:1883",
-                    USER_NAME,
-                    dispatcher::dispatch
-            );
-            mqtt.connect();
-
-            // TODO ajustar para tópicos necessários
-            mqtt.subscribe("#");
-            mqtt.publish("chat/maria", "Olá!");
-
-        } catch (MqttException exception) {
-            throw new IllegalStateException(
-                    "Não foi possível inicializar o cliente MQTT",
-                    exception
-            );
-        }
     }
 
     private void configureDispatcher() {
         dispatcher.register("chat/private/", chatService::handleIncomingMessage);
 
         dispatcher.register(
-                "chat/group/",
-                (topic, payload) -> System.out.println(
-                        "Mensagem de grupo: " + payload
-                )
+            "chat/group/",
+            (topic, payload) -> System.out.println(
+                "Mensagem de grupo: " + payload
+            )
         );
 
         dispatcher.register(
-                "control/user/",
-                (topic, payload) -> System.out.println(
-                        "Mensagem de controle: " + payload
-                )
+            "control/user/",
+            (topic, payload) -> System.out.println(
+                "Mensagem de controle: " + payload
+            )
         );
+    }
+
+    public void connectMqtt() {
+        configureAndSetupMqtt();
+    }
+
+    private void configureAndSetupMqtt() {
+
+        Optional<UserModel> userConnected = userService.connectedUser();
+
+        if (userConnected.isEmpty())
+            throw new IllegalStateException("Usuário conectado não encontrado!");
+
+        UserModel user = userConnected.get();
+
+        try {
+            mqtt = new MqttClientWrapper(
+                "tcp://localhost:1883",
+                user.id(),
+                dispatcher::dispatch
+            );
+            mqtt.connect();
+
+            mqtt.subscribe("chat/private/#");
+            mqtt.subscribe("chat/group/#");
+            mqtt.subscribe("control/user/" + user.id());
+
+        } catch (MqttException exception) {
+            throw new IllegalStateException(
+                "Não foi possível inicializar o cliente MQTT",
+                exception
+            );
+        }
     }
 
     public ChatService chatService() {
@@ -89,6 +106,10 @@ public final class App {
     }
 
     public void stop() {
+        if (mqtt == null) {
+            return;
+        }
+
         try {
             mqtt.disconnect();
         } catch (MqttException exception) {

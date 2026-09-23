@@ -78,7 +78,16 @@ public final class SceneNavigator {
      * Exibe a escolha do usuário local antes da tela principal.
      */
     public void showUserSelection() {
-        setScreen(new UserSelectionScreen(userService, this::showMain).view());
+        showUserSelection(this::showMain);
+    }
+
+    /**
+     * Exibe a seleção do usuário e executa a ação informada após a escolha.
+     *
+     * @param onUserSelected ação executada depois que o usuário conectado for definido
+     */
+    public void showUserSelection(Runnable onUserSelected) {
+        setScreen(new UserSelectionScreen(userService, onUserSelected).view());
     }
 
     /**
