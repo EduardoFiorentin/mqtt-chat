@@ -25,6 +25,15 @@ public final class ChatService {
         new ConversationModel("Grupo MQTT")
     ));
 
+    public void handleIncomingMessage(String topic, String payload) {
+        System.out.println("ChatService recebeu: " + payload);
+
+        // depois:
+        // desserializa JSON
+        // salva no repository
+        // avisa a interface
+    }
+
     /**
      * Retorna as conversas disponíveis.
      *

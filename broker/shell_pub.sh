@@ -2,8 +2,8 @@
 
 USER="admin"
 PASS="admin"
-TOPIC="uffs/EduardoFiorentin/dev/rgb/comando"
-MESSAGE="0,150,0"
+TOPIC="chat/group/"
+MESSAGE="{\"teste\":\"Ola,_otário!\"}"
 
 
 # Publicar mensagem 
