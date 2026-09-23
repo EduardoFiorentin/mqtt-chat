@@ -17,6 +17,13 @@
         <main.class>br.edu.mqttchat.client.app.MqttChatClientApp</main.class>
     </properties>
 
+    <repositories>
+        <repository>
+            <id>Eclipse Paho Repo</id>
+            <url>%REPOURL%</url>
+        </repository>
+    </repositories>
+
     <dependencies>
         <dependency>
             <groupId>org.openjfx</groupId>

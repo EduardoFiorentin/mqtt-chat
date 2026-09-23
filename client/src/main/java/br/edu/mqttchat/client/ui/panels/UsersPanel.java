@@ -1,5 +1,6 @@
 package br.edu.mqttchat.client.ui.panels;
 
+
 import br.edu.mqttchat.client.model.UserModel;
 import br.edu.mqttchat.client.service.UserService;
 import javafx.geometry.Pos;
@@ -26,6 +27,7 @@ import javafx.scene.shape.Circle;
 public final class UsersPanel implements Panel {
     private final ListView<UserModel> usersView;
     private final Node view;
+    private final UserService userService;
 
     /**
      * Cria o painel com os usuários fornecidos pelo serviço.
@@ -36,6 +38,8 @@ public final class UsersPanel implements Panel {
         final Label title = new Label("Usuários");
         this.usersView = new ListView<>(service.users());
         configureUsersView();
+
+        userService = service;
 
         final VBox content = new VBox(12, title, usersView);
         VBox.setVgrow(usersView, Priority.ALWAYS);
