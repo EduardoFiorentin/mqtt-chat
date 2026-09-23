@@ -7,6 +7,7 @@ import br.edu.mqttchat.client.model.UserModel;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 
 /**
  * Mantém os usuários conhecidos e seu estado de presença.
@@ -19,12 +20,30 @@ import javafx.collections.ObservableList;
  */
 public final class UserService {
     // controle de usuários
-    private final ObservableList<UserModel> users = FXCollections.observableArrayList(
-        new UserModel("123", "João", true),
-        new UserModel("321", "Judas", false)
-    );
-    private final ObservableList<UserModel> readOnlyUsers = FXCollections.unmodifiableObservableList(users);
+    private ObservableList<UserModel> users; 
+    
+    // lista de usuários observável e interagível no sistema
+    // não inclui o usuário conectado
+    private FilteredList<UserModel> filteredUsers;
+    private ObservableList<UserModel> readOnlyUsers;
+    
     private UserModel connectedUser;
+
+
+    public void loadUsers() {
+        users = FXCollections.observableArrayList(
+            new UserModel("123", "A", false),
+            new UserModel("321", "B", false)
+        );
+    
+        // caso haja usuário conectado, a lista visível de usuários não inclui este
+        // caso contrário, inclui todos
+        filteredUsers = users.filtered(
+            user -> !connectedUser().isPresent() || !user.id().equals(connectedUser().get().id())
+        );
+
+        readOnlyUsers = FXCollections.unmodifiableObservableList(filteredUsers);
+    }
 
     /**
      * Retorna os usuários conhecidos.

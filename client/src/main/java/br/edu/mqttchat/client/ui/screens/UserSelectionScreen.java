@@ -81,6 +81,7 @@ public final class UserSelectionScreen {
         }
 
         userService.setConnectedUser(user);
+        userService.loadUsers();
         onUserSelected.run();
     }
 }

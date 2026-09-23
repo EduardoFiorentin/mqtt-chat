@@ -33,6 +33,11 @@ public final class App {
         userService = new UserService();
         contactService = new ContactService();
         groupService = new GroupService();
+        
+        // carregamento inicial dos usuários
+        // será chamado novamente para filtrar os usuários que 
+        // aparecem em tela no chat
+        userService.loadUsers();
 
         dispatcher = new MessageDispatcher();
         configureDispatcher();
