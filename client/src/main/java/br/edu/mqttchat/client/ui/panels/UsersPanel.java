@@ -1,7 +1,7 @@
 package br.edu.mqttchat.client.ui.panels;
 
 import br.edu.mqttchat.client.model.UserModel;
-import br.edu.mqttchat.client.service.ChatService;
+import br.edu.mqttchat.client.service.UserService;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -19,7 +19,7 @@ import javafx.scene.shape.Circle;
  * O painel encapsula os controles e a composição visual da área de usuários,
  * deixando a tela principal responsável apenas por escolher qual painel exibir.
  *
- * @see ChatService
+ * @see UserService
  * @see UserModel
  * @since 0.1.0
  */
@@ -32,7 +32,7 @@ public final class UsersPanel implements Panel {
      *
      * @param service serviço que fornece os usuários conhecidos
      */
-    public UsersPanel(ChatService service) {
+    public UsersPanel(UserService service) {
         final Label title = new Label("Usuários");
         this.usersView = new ListView<>(service.users());
         configureUsersView();

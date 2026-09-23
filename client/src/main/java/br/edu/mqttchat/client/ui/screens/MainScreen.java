@@ -3,6 +3,9 @@ package br.edu.mqttchat.client.ui.screens;
 import java.util.List;
 
 import br.edu.mqttchat.client.service.ChatService;
+import br.edu.mqttchat.client.service.ContactService;
+import br.edu.mqttchat.client.service.GroupService;
+import br.edu.mqttchat.client.service.UserService;
 import br.edu.mqttchat.client.ui.navigation.MenuSelection;
 import br.edu.mqttchat.client.ui.navigation.PrimaryMenuOption;
 import br.edu.mqttchat.client.ui.navigation.SecondaryMenuOption;
@@ -32,23 +35,32 @@ import javafx.scene.layout.VBox;
  * @since 0.1.0
  */
 public final class MainScreen extends BaseScreen {
-    private final ChatService model;
+    private final ContactService contactService;
+    private final GroupService groupService;
     private final Panel chatPanel;
     private final Panel usersPanel;
 
     /**
      * Cria a tela principal.
      *
-     * Recebe o modelo compartilhado da aplicação e inicializa os painéis
-     * reutilizáveis usados pelas opções de menu, preservando estado entre trocas
-     * de seleção.
+     * Recebe os serviços dedicados das áreas da aplicação e inicializa os painéis
+     * reutilizáveis usados pelas opções de menu, preservando estado entre trocas.
      *
-     * @param model modelo de dados usado pelas áreas da tela principal
+     * @param chatService serviço de conversas e mensagens
+     * @param userService serviço de usuários e presença
+     * @param contactService serviço de solicitações de contato
+     * @param groupService serviço de grupos
      */
-    public MainScreen(ChatService model) {
-        this.model = model;
-        this.chatPanel = new ChatPanel(model);
-        this.usersPanel = new UsersPanel(model);
+    public MainScreen(
+            ChatService chatService,
+            UserService userService,
+            ContactService contactService,
+            GroupService groupService
+    ) {
+        this.contactService = contactService;
+        this.groupService = groupService;
+        this.chatPanel = new ChatPanel(chatService);
+        this.usersPanel = new UsersPanel(userService);
     }
 
     /**
@@ -119,7 +131,7 @@ public final class MainScreen extends BaseScreen {
     private Node renderReceivedRequests() {
         return renderListSection(
                 "Solicitações recebidas",
-                model.receivedContactRequests(),
+                contactService.receivedRequests(),
                 "Nenhuma solicitação recebida."
         );
     }
@@ -135,7 +147,7 @@ public final class MainScreen extends BaseScreen {
     private Node renderSentRequests() {
         return renderListSection(
                 "Solicitações enviadas",
-                model.sentContactRequests(),
+                contactService.sentRequests(),
                 "Nenhuma solicitação enviada."
         );
     }
@@ -149,7 +161,7 @@ public final class MainScreen extends BaseScreen {
      * @return nó JavaFX com a lista de grupos
      */
     private Node renderGroups() {
-        return renderListSection("Todos os grupos", model.groups(), "Nenhum grupo criado.");
+        return renderListSection("Todos os grupos", groupService.groups(), "Nenhum grupo criado.");
     }
 
     /**
@@ -170,7 +182,7 @@ public final class MainScreen extends BaseScreen {
         Button create = new Button("Criar");
         create.setOnAction(event -> {
             String name = groupName.getText().trim();
-            if (model.addGroup(name)) {
+            if (groupService.addGroup(name)) {
                 groupName.clear();
                 status.setText("Grupo criado: " + name);
                 return;

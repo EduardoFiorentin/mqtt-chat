@@ -88,7 +88,7 @@ private void sendMessage() {
         return;
     }
 
-    model.addMessage(selected, text);
+    service.addMessage(selected, text);
     messageInput.clear();
 }
 

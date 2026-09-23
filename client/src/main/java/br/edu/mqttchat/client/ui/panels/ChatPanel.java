@@ -38,7 +38,7 @@ public final class ChatPanel implements Panel {
     private static final DateTimeFormatter MESSAGE_TIME = DateTimeFormatter.ofPattern("HH:mm")
             .withZone(ZoneId.systemDefault());
 
-    private final ChatService model;
+    private final ChatService service;
     private final ListView<ConversationModel> conversationList;
     private final ListView<MessageModel> messageList = new ListView<>();
     private final TextField messageInput = new TextField();
@@ -62,13 +62,13 @@ public final class ChatPanel implements Panel {
      * evitar recriar controles ou registrar listeners repetidos sempre que o menu
      * volta para a opção de chats.
      *
-     * @param model modelo que fornece conversas e recebe novas mensagens
+     * @param service serviço que fornece conversas e recebe novas mensagens
      */
-    public ChatPanel(ChatService model) {
-        this.model = model;
+    public ChatPanel(ChatService service) {
+        this.service = service;
 
         // observableArrayList cria uma lista que emite eventos quando algo é alterado
-        this.conversationList = new ListView<>(FXCollections.observableArrayList(model.conversations()));
+        this.conversationList = new ListView<>(FXCollections.observableArrayList(service.conversations()));
 
         configureConversationList();
         configureMessageList();
@@ -266,7 +266,7 @@ public final class ChatPanel implements Panel {
             return;
         }
 
-        model.addMessage(selected, text);
+        service.addMessage(selected, text);
         messageInput.clear();
     }
 }
