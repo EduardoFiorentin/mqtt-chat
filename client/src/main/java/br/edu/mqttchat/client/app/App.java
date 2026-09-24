@@ -1,6 +1,7 @@
 package br.edu.mqttchat.client.app;
 
 import br.edu.mqttchat.client.model.UserModel;
+import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import br.edu.mqttchat.client.service.ChatService;
 import br.edu.mqttchat.client.service.ContactService;
 import br.edu.mqttchat.client.service.GroupService;
@@ -32,7 +33,7 @@ public final class App {
 
     private void configureDispatcher() {
         dispatcher.register("chat/private/", chatService::handleIncomingMessage);
-        dispatcher.register("teste/online", userService::handleIncomingMessage);
+        dispatcher.register(MqttTopic.CONTROL_USERS.get(), userService::handleIncomingMessage);
         dispatcher.register("chat/group/", (topic, payload) ->
             System.out.println("Mensagem de grupo: " + payload));
         dispatcher.register("control/user/", (topic, payload) ->
@@ -44,8 +45,8 @@ public final class App {
             .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"));
 
         mqtt.connect(user.id());
-        mqtt.subscribeForUser(user.id());
-        mqtt.publishUserPresence(user.id(), true);
+        mqtt.subscribeForUser(user.id());               // inscreve cliente em tópicos base de controle
+        mqtt.publishUserPresence(user.id(), true);      
     }
 
     public void runAfterUserLogin() {
@@ -59,6 +60,12 @@ public final class App {
 
     public void stop() {
         userService.connectedUser().ifPresent(user -> mqtt.publishUserPresence(user.id(), false));
+        
+        UserModel user = userService.connectedUser()
+            .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"));
+
+        
+        mqtt.publishUserPresence(user.id(), false);
         mqtt.disconnect();
     }
 

@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import br.edu.mqttchat.client.model.UserModel;
 import br.edu.mqttchat.client.protocol.models.PresenceMessagePayload;
+import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -52,7 +53,7 @@ public final class UserService {
     public void handleIncomingMessage(String topic, String payload) {
         
         try {
-            if(topic.equals("teste/online")) {
+            if(topic.equals(MqttTopic.CONTROL_USERS.get())) {
                 PresenceMessagePayload presence = 
                     objectMapper.readValue(payload, PresenceMessagePayload.class);
 

@@ -17,6 +17,7 @@ public final class MqttChatGateway extends BaseMqttGateway {
         mqtt.connect(required(userId, "userId"));
     }
 
+    // Todo encontrar lugar melhor para isso 
     public void subscribeForUser(String userId) {
         String id = required(userId, "userId");
         mqtt.subscribe(MqttTopic.CONTROL_USERS.get());
