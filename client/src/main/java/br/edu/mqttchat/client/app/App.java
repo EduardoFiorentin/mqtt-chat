@@ -1,14 +1,13 @@
 package br.edu.mqttchat.client.app;
 
 import br.edu.mqttchat.client.model.UserModel;
-import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import br.edu.mqttchat.client.service.ChatService;
 import br.edu.mqttchat.client.service.ContactService;
 import br.edu.mqttchat.client.service.GroupService;
 import br.edu.mqttchat.client.service.UserService;
 import br.edu.mqttchat.client.transport.MessageDispatcher;
+import br.edu.mqttchat.client.transport.mqtt.MqttChatGateway;
 import br.edu.mqttchat.client.transport.mqtt.MqttGateway;
-import br.edu.mqttchat.client.transport.mqtt.MqttGatewayImpl;
 
 /** Ponto de composição da aplicação. */
 public final class App {
@@ -17,7 +16,7 @@ public final class App {
     private final ContactService contactService;
     private final GroupService groupService;
     private final MessageDispatcher dispatcher;
-    private final MqttGateway mqtt;
+    private final MqttChatGateway mqtt;
 
     public App() {
         chatService = new ChatService();
@@ -27,7 +26,8 @@ public final class App {
 
         dispatcher = new MessageDispatcher();
         configureDispatcher();
-        mqtt = new MqttGatewayImpl(dispatcher);
+        MqttGateway transport = new MqttGateway(dispatcher);
+        mqtt = new MqttChatGateway(transport);
     }
 
     private void configureDispatcher() {
@@ -43,20 +43,14 @@ public final class App {
         UserModel user = userService.connectedUser()
             .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"));
 
-        // mqtt.connect(user.id());
-        // mqtt.subscribe("chat/private/#");
-        // mqtt.subscribe("chat/group/#");
-        // mqtt.subscribe("control/user/" + user.id());
-    }
-
-    private void subscribeBaseMqttTopics() {
-        mqtt.subscribe(MqttTopic.CONTROL_USERS.get());
+        mqtt.connect(user.id());
+        mqtt.subscribeForUser(user.id());
+        mqtt.publishUserPresence(user.id(), true);
     }
 
     public void runAfterUserLogin() {
         userService.loadUsers();
         setupMqtt();
-        subscribeBaseMqttTopics();
     }
 
     public void runBeforeUserLogin() {
@@ -64,6 +58,7 @@ public final class App {
     }
 
     public void stop() {
+        userService.connectedUser().ifPresent(user -> mqtt.publishUserPresence(user.id(), false));
         mqtt.disconnect();
     }
 

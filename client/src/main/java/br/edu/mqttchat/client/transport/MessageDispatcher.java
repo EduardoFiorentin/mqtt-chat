@@ -18,7 +18,7 @@ public class MessageDispatcher {
                 return;
             }
         }
-        System.err.println("No handler fot topic: " + topic);
+        System.err.println("Não há tratamento para o tópico: " + topic);
     }
 }
 

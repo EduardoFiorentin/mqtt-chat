@@ -1,6 +1,6 @@
 package br.edu.mqttchat.client.protocol.models;
 
-public record PresenceMessage(
+public record PresenceMessagePayload(
     String id,
     Boolean status
 ){}
