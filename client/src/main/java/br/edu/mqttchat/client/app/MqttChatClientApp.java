@@ -31,6 +31,7 @@ public final class MqttChatClientApp extends Application {
     @Override
     public void init() {
         app = new App();
+        app.runBeforeUserLogin();   // roda comandos antes de carregar a tela de seleção de usuários
     }
 
     @Override
@@ -43,7 +44,7 @@ public final class MqttChatClientApp extends Application {
             app.groupService()
         );
         navigator.showUserSelection(() -> {
-            app.connectMqtt();
+            app.runAfterUserLogin();
             navigator.showMain();
         });
         stage.show();

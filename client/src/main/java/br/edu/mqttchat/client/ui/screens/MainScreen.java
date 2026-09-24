@@ -130,9 +130,9 @@ public final class MainScreen extends BaseScreen {
      */
     private Node renderReceivedRequests() {
         return renderListSection(
-                "Solicitações recebidas",
-                contactService.receivedRequests(),
-                "Nenhuma solicitação recebida."
+            "Solicitações recebidas",
+            contactService.receivedRequests(),
+            "Nenhuma solicitação recebida."
         );
     }
 
@@ -146,9 +146,9 @@ public final class MainScreen extends BaseScreen {
      */
     private Node renderSentRequests() {
         return renderListSection(
-                "Solicitações enviadas",
-                contactService.sentRequests(),
-                "Nenhuma solicitação enviada."
+            "Solicitações enviadas",
+            contactService.sentRequests(),
+            "Nenhuma solicitação enviada."
         );
     }
 

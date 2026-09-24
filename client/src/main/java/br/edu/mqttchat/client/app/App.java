@@ -7,6 +7,7 @@ import org.eclipse.paho.mqttv5.common.MqttException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import br.edu.mqttchat.client.model.UserModel;
+import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import br.edu.mqttchat.client.service.ChatService;
 import br.edu.mqttchat.client.service.ContactService;
 import br.edu.mqttchat.client.service.GroupService;
@@ -37,11 +38,6 @@ public final class App {
         contactService = new ContactService();
         groupService = new GroupService();
         
-        // carregamento inicial dos usuários
-        // será chamado novamente para filtrar os usuários que 
-        // aparecem em tela no chat
-        userService.loadUsers();
-
         dispatcher = new MessageDispatcher();
         configureDispatcher();
     }
@@ -65,11 +61,7 @@ public final class App {
         );
     }
 
-    public void connectMqtt() {
-        configureAndSetupMqtt();
-    }
-
-    private void configureAndSetupMqtt() {
+    private void setupMqtt() {
 
         Optional<UserModel> userConnected = userService.connectedUser();
 
@@ -86,11 +78,11 @@ public final class App {
             );
             mqtt.connect();
 
-            mqtt.subscribe("chat/private/#");
-            mqtt.subscribe("chat/group/#");
-            mqtt.subscribe("control/user/" + user.id());
+            // mqtt.subscribe("chat/private/#");
+            // mqtt.subscribe("chat/group/#");
+            // mqtt.subscribe("control/user/" + user.id());
 
-            // mqtt.subscribe("teste/online");
+            // mqtt.subscribe(MqttTopic.CONTROL_USERS.get());
 
             // // A - 123
             // // B - 321
@@ -110,6 +102,48 @@ public final class App {
         }
     }
 
+    private void subscribeBaseMqttTopics() {
+        try {
+            mqtt.subscribe(MqttTopic.CONTROL_USERS.get());
+        }
+        catch(Exception e) {
+            System.err.println("Erro na inscrição em tópicos. " + e.toString());
+        }
+    }
+
+    // roda depois de carregar a tela de seleção de usuários,
+    // e antes da transição para tela principal
+    public void runAfterUserLogin() {
+        // roda novamente para remover o usuário logado da lista de 
+        // visualização
+        userService.loadUsers();
+        setupMqtt();
+        subscribeBaseMqttTopics();
+    }
+
+    // roda antes de carregar a tela de seleção de usuários
+    public void runBeforeUserLogin() {
+        userService.loadUsers();
+    }
+
+    
+    
+    public void stop() {
+        if (mqtt == null) {
+            return;
+        }
+
+        try {
+            mqtt.disconnect();
+        } catch (MqttException exception) {
+            System.err.println("Erro ao encerrar o cliente MQTT: " + exception.getMessage());
+        }
+    }
+
+
+    // ------------------------------------------------------------------
+    // Getters / Setters
+
     public ChatService chatService() {
         return chatService;
     }
@@ -126,15 +160,5 @@ public final class App {
         return groupService;
     }
 
-    public void stop() {
-        if (mqtt == null) {
-            return;
-        }
 
-        try {
-            mqtt.disconnect();
-        } catch (MqttException exception) {
-            System.err.println("Erro ao encerrar o cliente MQTT: " + exception.getMessage());
-        }
-    }
 }
