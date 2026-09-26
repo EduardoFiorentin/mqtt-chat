@@ -18,10 +18,11 @@ Tópicos assinados por todos os clientes conectados, utilizados para manter o es
 
 ### 1.1.1 Presença de Usuários
 
-* **Tópico:** `mqttchat/v1/control/users`
+* **Tópico:** `mqttchat/v1/control/users/<user_id>`
 * **Descrição:** Utilizado para anunciar a entrada e saída de usuários no sistema.
 * Cada usuário publica seu status quando entra ou sai do sistema. 
 * Uma configuração de last-will existe para notificar todos que um dos usuários caiu, caso ocorra. 
+* Os tópicos usam retained-messages para guardar sempre o último estado conhecido de cada usuário.
 
 
 * **Regra de Acesso:** Todos publicam e todos assinam.

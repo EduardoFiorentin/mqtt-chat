@@ -2,10 +2,16 @@ package br.edu.mqttchat.client.protocol.topics;
 
 public enum MqttTopic {
 
-    CONTROL_USERS("/control/users"),
+    // Onde é publicada a presença dos usuários
+    CONTROL_USERS("/control/users/%s"),
+    
+    // onde são publicadas alterações em grupos
     CONTROL_GROUPS("/control/groups"),
+
+    // Onde são publicadas mensagens específicas de aviso/solicitação para cada usuário
     CONTROL_USER("/control/%s"),
 
+    // tópicos de conversa 
     CHAT_PERSONAL("/chat/personal/%s"),
     CHAT_GROUP("/chat/group/%s");
 

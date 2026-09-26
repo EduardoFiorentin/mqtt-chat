@@ -79,6 +79,8 @@ public final class MqttGateway {
         }
     }
 
+
+
     public void publish(String topic, String payload) {
         requireClient();
         try {
@@ -89,6 +91,31 @@ public final class MqttGateway {
             throw new IllegalStateException("Não foi possível publicar no tópico MQTT: " + topic, exception);
         }
     }
+
+    public void publish(String topic, String payload, Integer QoS) {
+        requireClient();
+        try {
+            MqttMessage message = new MqttMessage(payload.getBytes(StandardCharsets.UTF_8));
+            message.setQos(QoS);
+            client.publish(topic, message).waitForCompletion();
+        } catch (MqttException exception) {
+            throw new IllegalStateException("Não foi possível publicar no tópico MQTT: " + topic, exception);
+        }
+    }
+
+    public void publish(String topic, String payload, Boolean retained) {
+        requireClient();
+        try {
+            MqttMessage message = new MqttMessage(payload.getBytes(StandardCharsets.UTF_8));
+            message.setQos(1);
+            message.setRetained(retained);
+            client.publish(topic, message).waitForCompletion();
+        } catch (MqttException exception) {
+            throw new IllegalStateException("Não foi possível publicar no tópico MQTT: " + topic, exception);
+        }
+    }
+
+    
 
     public void disconnect() {
         if (client == null || !client.isConnected()) {

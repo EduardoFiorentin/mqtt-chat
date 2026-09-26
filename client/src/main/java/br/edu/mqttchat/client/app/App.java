@@ -9,6 +9,7 @@ import br.edu.mqttchat.client.service.UserService;
 import br.edu.mqttchat.client.transport.MessageDispatcher;
 import br.edu.mqttchat.client.transport.mqtt.MqttChatGateway;
 import br.edu.mqttchat.client.transport.mqtt.MqttGateway;
+import br.edu.mqttchat.client.transport.mqtt.MqttUsersGateway;
 
 /** Ponto de composição da aplicação. */
 public final class App {
@@ -18,6 +19,8 @@ public final class App {
     private final GroupService groupService;
     private final MessageDispatcher dispatcher;
     private final MqttChatGateway mqtt;
+    private final MqttGateway transport;
+    private MqttUsersGateway usersMqtt;
 
     public App() {
         chatService = new ChatService();
@@ -27,13 +30,13 @@ public final class App {
 
         dispatcher = new MessageDispatcher();
         configureDispatcher();
-        MqttGateway transport = new MqttGateway(dispatcher);
+        transport = new MqttGateway(dispatcher);
         mqtt = new MqttChatGateway(transport);
     }
 
     private void configureDispatcher() {
         dispatcher.register("chat/private/", chatService::handleIncomingMessage);
-        dispatcher.register(MqttTopic.CONTROL_USERS.get(), userService::handleIncomingMessage);
+        dispatcher.register(MqttTopic.CONTROL_USERS.get(""), userService::handleIncomingMessage);
         dispatcher.register("chat/group/", (topic, payload) ->
             System.out.println("Mensagem de grupo: " + payload));
         dispatcher.register("control/user/", (topic, payload) ->
@@ -44,9 +47,12 @@ public final class App {
         UserModel user = userService.connectedUser()
             .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"));
 
+        usersMqtt = new MqttUsersGateway(transport, userService.users());
         mqtt.connect(user.id());
-        mqtt.subscribeForUser(user.id());               // inscreve cliente em tópicos base de controle
-        mqtt.publishUserPresence(user.id(), true);      
+        mqtt.subscribeForUser(user.id());
+        usersMqtt.subscribeForUser(user.id());
+        usersMqtt.subscribeForListenAllKnownUsersPresence();
+        usersMqtt.publishUserPresence(user.id(), true);
     }
 
     public void runAfterUserLogin() {
@@ -59,13 +65,11 @@ public final class App {
     }
 
     public void stop() {
-        userService.connectedUser().ifPresent(user -> mqtt.publishUserPresence(user.id(), false));
-        
-        UserModel user = userService.connectedUser()
-            .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"));
-
-        
-        mqtt.publishUserPresence(user.id(), false);
+        userService.connectedUser().ifPresent(user -> {
+            if (usersMqtt != null) {
+                usersMqtt.publishUserPresence(user.id(), false);
+            }
+        });
         mqtt.disconnect();
     }
 

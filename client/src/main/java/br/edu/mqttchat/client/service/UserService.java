@@ -41,7 +41,7 @@ public final class UserService {
             new UserModel("321", "B", false)
         );
     
-        // caso haja usuário conectado, a lista visível de usuários não inclui este
+        // caso haja usuário conectado, a lista visível de usuários não inclui o mesmo
         // caso contrário, inclui todos
         filteredUsers = users.filtered(
             user -> !connectedUser().isPresent() || !user.id().equals(connectedUser().get().id())
@@ -53,7 +53,7 @@ public final class UserService {
     public void handleIncomingMessage(String topic, String payload) {
         
         try {
-            if(topic.equals(MqttTopic.CONTROL_USERS.get())) {
+            if (topic.startsWith(MqttTopic.CONTROL_USERS.get(""))) {
                 PresenceMessagePayload presence = 
                     objectMapper.readValue(payload, PresenceMessagePayload.class);
 
