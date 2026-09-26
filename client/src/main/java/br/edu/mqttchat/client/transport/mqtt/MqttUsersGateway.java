@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Objects;
 
 import br.edu.mqttchat.client.model.UserModel;
-import br.edu.mqttchat.client.protocol.models.PresenceMessagePayload;
+import br.edu.mqttchat.client.protocol.models.PresenceNotificationPayload;
 import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 
 /** Gateway MQTT com operações e inscrições específicas de usuários. */
@@ -28,9 +28,8 @@ public final class MqttUsersGateway extends BaseMqttGateway {
 
     public void publishUserPresence(String userId, boolean online) {
         String id = required(userId, "userId");
-        mqtt.publish(
-            MqttTopic.CONTROL_USERS.get(id),
-            serialize(new PresenceMessagePayload(id, online)),
+        mqtt.publish(MqttTopic.CONTROL_USERS.get(id),
+            serialize(new PresenceNotificationPayload(id, online)),
             true
         );
     }

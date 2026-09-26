@@ -24,7 +24,7 @@ public enum MqttTopic {
     }
 
     public String get() {
-        return (PREFIX + path).replace("%s", "");
+        return (PREFIX + path).replace("/%s", "");
     }
 
     public String get(String value) {

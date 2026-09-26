@@ -6,7 +6,7 @@ import java.util.Optional;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import br.edu.mqttchat.client.model.UserModel;
-import br.edu.mqttchat.client.protocol.models.PresenceMessagePayload;
+import br.edu.mqttchat.client.protocol.models.PresenceNotificationPayload;
 import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -54,8 +54,8 @@ public final class UserService {
         
         try {
             if (topic.startsWith(MqttTopic.CONTROL_USERS.get(""))) {
-                PresenceMessagePayload presence = 
-                    objectMapper.readValue(payload, PresenceMessagePayload.class);
+                PresenceNotificationPayload presence = 
+                    objectMapper.readValue(payload, PresenceNotificationPayload.class);
 
                 updateUserStatus(presence.id(), presence.status());
             }
