@@ -27,7 +27,7 @@ public final class MqttGateway {
 
     public void connect(String clientId) {
         try {
-            client = new MqttAsyncClient(BROKER_URI, clientId);
+            client = new MqttAsyncClient(BROKER_URI, "client-mqttchat-"+clientId);
             client.setCallback(new MqttCallback() {
                 @Override
                 public void messageArrived(String topic, MqttMessage message) {
@@ -63,7 +63,7 @@ public final class MqttGateway {
             options.setUserName("admin");
             options.setPassword("admin".getBytes(StandardCharsets.UTF_8));
             options.setAutomaticReconnect(true);
-            options.setCleanStart(true);
+            options.setCleanStart(false);
             client.connect(options).waitForCompletion();
         } catch (MqttException exception) {
             throw new IllegalStateException("Não foi possível inicializar o cliente MQTT", exception);
@@ -115,7 +115,7 @@ public final class MqttGateway {
         }
     }
 
-    
+
 
     public void disconnect() {
         if (client == null || !client.isConnected()) {

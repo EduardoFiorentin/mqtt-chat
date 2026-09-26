@@ -12,9 +12,9 @@ public final class MqttChatGateway extends BaseMqttGateway {
         super(mqtt);
     }
 
-    public void connect(String userId) {
-        mqtt.connect(required(userId, "userId"));
-    }
+    // public void connect(String userId) {
+    //     mqtt.connect(required(userId, "userId"));
+    // }
 
     public void subscribeForUser(String userId) {
         String id = required(userId, "userId");

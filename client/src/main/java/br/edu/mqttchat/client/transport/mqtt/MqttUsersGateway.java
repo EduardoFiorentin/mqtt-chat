@@ -16,7 +16,7 @@ public final class MqttUsersGateway extends BaseMqttGateway {
         this.users = List.copyOf(Objects.requireNonNull(users, "users não pode ser nulo"));
     }
 
-    public void subscribeForUser(String userId) {
+    public void subscribeUserControll(String userId) {
         mqtt.subscribe(MqttTopic.CONTROL_USER.get(required(userId, "userId")));
     }
 

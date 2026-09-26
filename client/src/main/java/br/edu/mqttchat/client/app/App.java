@@ -18,9 +18,9 @@ public final class App {
     private final ContactService contactService;
     private final GroupService groupService;
     private final MessageDispatcher dispatcher;
-    private final MqttChatGateway mqtt;
     private final MqttGateway transport;
     private MqttUsersGateway usersMqtt;
+    private MqttChatGateway chatMqtt;
 
     public App() {
         chatService = new ChatService();
@@ -31,12 +31,12 @@ public final class App {
         dispatcher = new MessageDispatcher();
         configureDispatcher();
         transport = new MqttGateway(dispatcher);
-        mqtt = new MqttChatGateway(transport);
     }
 
     private void configureDispatcher() {
+        dispatcher.register(MqttTopic.CONTROL_USERS.get(), userService::handleIncomingMessage);
+        
         dispatcher.register("chat/private/", chatService::handleIncomingMessage);
-        dispatcher.register(MqttTopic.CONTROL_USERS.get(""), userService::handleIncomingMessage);
         dispatcher.register("chat/group/", (topic, payload) ->
             System.out.println("Mensagem de grupo: " + payload));
         dispatcher.register("control/user/", (topic, payload) ->
@@ -47,10 +47,14 @@ public final class App {
         UserModel user = userService.connectedUser()
             .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"));
 
+        chatMqtt = new MqttChatGateway(transport);
         usersMqtt = new MqttUsersGateway(transport, userService.users());
-        mqtt.connect(user.id());
-        mqtt.subscribeForUser(user.id());
-        usersMqtt.subscribeForUser(user.id());
+
+        transport.connect(user.id());
+
+        chatMqtt.subscribeForUser(user.id());
+        
+        usersMqtt.subscribeUserControll(user.id());
         usersMqtt.subscribeForListenAllKnownUsersPresence();
         usersMqtt.publishUserPresence(user.id(), true);
     }
@@ -70,7 +74,7 @@ public final class App {
                 usersMqtt.publishUserPresence(user.id(), false);
             }
         });
-        mqtt.disconnect();
+        chatMqtt.disconnect();
     }
 
     public ChatService chatService() {
