@@ -2,4 +2,7 @@
 
 # Inscrever e monitorar todos os tópicos do broker 
 docker exec -it mqtt5 mosquitto_sub \
-    -h localhost -t "#" -v
+    -h localhost \
+    -t "#" \
+    -v --id "client-test-retain-shell" \
+    -c -q 1

@@ -40,7 +40,7 @@ public final class MqttChatClientApp extends Application {
             stage,
             app.chatService(),
             app.userService(),
-            app.contactService(),
+            app.requestsService(),
             app.groupService()
         );
         navigator.showUserSelection(() -> {

@@ -3,8 +3,8 @@ package br.edu.mqttchat.client.ui.screens;
 import java.util.List;
 
 import br.edu.mqttchat.client.service.ChatService;
-import br.edu.mqttchat.client.service.ContactService;
 import br.edu.mqttchat.client.service.GroupService;
+import br.edu.mqttchat.client.service.RequestService;
 import br.edu.mqttchat.client.service.UserService;
 import br.edu.mqttchat.client.ui.navigation.MenuSelection;
 import br.edu.mqttchat.client.ui.navigation.PrimaryMenuOption;
@@ -35,7 +35,7 @@ import javafx.scene.layout.VBox;
  * @since 0.1.0
  */
 public final class MainScreen extends BaseScreen {
-    private final ContactService contactService;
+    private final RequestService requestsService;
     private final GroupService groupService;
     private final Panel chatPanel;
     private final Panel usersPanel;
@@ -48,16 +48,16 @@ public final class MainScreen extends BaseScreen {
      *
      * @param chatService serviço de conversas e mensagens
      * @param userService serviço de usuários e presença
-     * @param contactService serviço de solicitações de contato
+     * @param requestsService serviço de solicitações de contato
      * @param groupService serviço de grupos
      */
     public MainScreen(
         ChatService chatService,
         UserService userService,
-        ContactService contactService,
+        RequestService requestsService,
         GroupService groupService
     ) {
-        this.contactService = contactService;
+        this.requestsService = requestsService;
         this.groupService = groupService;
         this.chatPanel = new ChatPanel(chatService);
         this.usersPanel = new UsersPanel(userService);
@@ -129,9 +129,8 @@ public final class MainScreen extends BaseScreen {
      * @return nó JavaFX com solicitações de contato recebidas
      */
     private Node renderReceivedRequests() {
-        return renderListSection(
-            "Solicitações recebidas",
-            contactService.receivedRequests(),
+        return renderListSection("Solicitações recebidas",
+            requestsService.receivedRequests(),
             "Nenhuma solicitação recebida."
         );
     }
@@ -145,9 +144,8 @@ public final class MainScreen extends BaseScreen {
      * @return nó JavaFX com solicitações de contato enviadas
      */
     private Node renderSentRequests() {
-        return renderListSection(
-            "Solicitações enviadas",
-            contactService.sentRequests(),
+        return renderListSection("Solicitações enviadas",
+            requestsService.sentRequests(),
             "Nenhuma solicitação enviada."
         );
     }

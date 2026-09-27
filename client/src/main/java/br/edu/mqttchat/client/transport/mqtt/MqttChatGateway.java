@@ -6,7 +6,9 @@ import java.util.Objects;
 import br.edu.mqttchat.client.protocol.models.ChatMessagePayload;
 import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 
-/** Gateway com operações MQTT específicas do chat. */
+/**
+ * Cuida da inscrição, envio e recebimento de mensagens provenientes de chats pessoais (1x1)
+ */
 public final class MqttChatGateway extends BaseMqttGateway {
     public MqttChatGateway(MqttGateway mqtt) {
         super(mqtt);
@@ -33,7 +35,7 @@ public final class MqttChatGateway extends BaseMqttGateway {
         );
     }
 
-    public void disconnect() {
-        mqtt.disconnect();
-    }
+    // public void disconnect() {
+    //     mqtt.disconnect();
+    // }
 }

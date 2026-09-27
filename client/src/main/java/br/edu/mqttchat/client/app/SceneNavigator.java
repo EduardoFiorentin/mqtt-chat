@@ -1,8 +1,8 @@
 package br.edu.mqttchat.client.app;
 
 import br.edu.mqttchat.client.service.ChatService;
-import br.edu.mqttchat.client.service.ContactService;
 import br.edu.mqttchat.client.service.GroupService;
+import br.edu.mqttchat.client.service.RequestService;
 import br.edu.mqttchat.client.service.UserService;
 import br.edu.mqttchat.client.ui.screens.BaseScreen;
 import br.edu.mqttchat.client.ui.screens.MainScreen;
@@ -27,7 +27,7 @@ import javafx.stage.Stage;
 public final class SceneNavigator {
     private final ChatService chatService;
     private final UserService userService;
-    private final ContactService contactService;
+    private final RequestService requestsService;
     private final GroupService groupService;
     private final Scene scene;
 
@@ -40,19 +40,19 @@ public final class SceneNavigator {
      * @param stage janela principal fornecida pelo JavaFX
      * @param chatService serviço de conversas e mensagens
      * @param userService serviço de usuários e presença
-     * @param contactService serviço de solicitações de contato
+     * @param requestsService serviço de solicitações de contato
      * @param groupService serviço de grupos
      */
     public SceneNavigator(
             Stage stage,
             ChatService chatService,
             UserService userService,
-            ContactService contactService,
+            RequestService requestsService,
             GroupService groupService
     ) {
         this.chatService = chatService;
         this.userService = userService;
-        this.contactService = contactService;
+        this.requestsService = requestsService;
         this.groupService = groupService;
         this.scene = new Scene(new StackPane(), 980, 640);
 
@@ -71,7 +71,7 @@ public final class SceneNavigator {
      * @see MainScreen
      */
     public void showMain() {
-        setScreen(new MainScreen(chatService, userService, contactService, groupService).view());
+        setScreen(new MainScreen(chatService, userService, requestsService, groupService).view());
     }
 
     /**

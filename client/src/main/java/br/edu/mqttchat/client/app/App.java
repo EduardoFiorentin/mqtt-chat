@@ -3,33 +3,34 @@ package br.edu.mqttchat.client.app;
 import br.edu.mqttchat.client.model.UserModel;
 import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import br.edu.mqttchat.client.service.ChatService;
-import br.edu.mqttchat.client.service.ContactService;
 import br.edu.mqttchat.client.service.GroupService;
+import br.edu.mqttchat.client.service.RequestService;
 import br.edu.mqttchat.client.service.UserService;
 import br.edu.mqttchat.client.transport.MessageDispatcher;
 import br.edu.mqttchat.client.transport.mqtt.MqttChatGateway;
 import br.edu.mqttchat.client.transport.mqtt.MqttGateway;
+import br.edu.mqttchat.client.transport.mqtt.MqttRequestsGateway;
 import br.edu.mqttchat.client.transport.mqtt.MqttUsersGateway;
 
 /** Ponto de composição da aplicação. */
 public final class App {
     private final ChatService chatService;
     private final UserService userService;
-    private final ContactService contactService;
+    private final RequestService requestsService;
     private final GroupService groupService;
     private final MessageDispatcher dispatcher;
     private final MqttGateway transport;
     private MqttUsersGateway usersMqtt;
     private MqttChatGateway chatMqtt;
+    private MqttRequestsGateway requestsMqtt;
 
     public App() {
         chatService = new ChatService();
         userService = new UserService();
-        contactService = new ContactService();
+        requestsService = new RequestService();
         groupService = new GroupService();
 
         dispatcher = new MessageDispatcher();
-        configureDispatcher();
         transport = new MqttGateway(dispatcher);
     }
 
@@ -43,25 +44,32 @@ public final class App {
             System.out.println("Mensagem de controle: " + payload));
     }
 
-    private void setupMqtt() {
+    private void setupAndConfigMqtt() {
         UserModel user = userService.connectedUser()
             .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"));
 
+
+        // Cria instâncias dos Gateways específicos de cada aplicação
+        //  Colocadas aqui pela necessidade de userService.users() estar definida no momento da inicialização do gateway
         chatMqtt = new MqttChatGateway(transport);
         usersMqtt = new MqttUsersGateway(transport, userService.users());
+        requestsMqtt = new MqttRequestsGateway(transport, userService);
 
+        // abre conexão com broker 
         transport.connect(user.id());
 
+        // Inscrições em tópicos de controle/acompanhamento/comunicação
         chatMqtt.subscribeForUser(user.id());
-        
         usersMqtt.subscribeUserControll(user.id());
         usersMqtt.subscribeForListenAllKnownUsersPresence();
         usersMqtt.publishUserPresence(user.id(), true);
+        requestsMqtt.subscribeRequestsTopic();
     }
 
     public void runAfterUserLogin() {
         userService.loadUsers();
-        setupMqtt();
+        configureDispatcher();
+        setupAndConfigMqtt();
     }
 
     public void runBeforeUserLogin() {
@@ -74,7 +82,7 @@ public final class App {
                 usersMqtt.publishUserPresence(user.id(), false);
             }
         });
-        chatMqtt.disconnect();
+        transport.disconnect();
     }
 
     public ChatService chatService() {
@@ -85,8 +93,8 @@ public final class App {
         return userService;
     }
 
-    public ContactService contactService() {
-        return contactService;
+    public RequestService requestsService() {
+        return requestsService;
     }
 
     public GroupService groupService() {
