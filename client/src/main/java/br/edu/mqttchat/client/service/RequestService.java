@@ -1,8 +1,13 @@
 package br.edu.mqttchat.client.service;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.util.UUID;
+
+import br.edu.mqttchat.client.model.request.BaseRequestModel;
+import br.edu.mqttchat.client.model.request.ChatRequestModel;
+import br.edu.mqttchat.client.model.request.ERequestStatus;
+import br.edu.mqttchat.client.model.request.GroupJoinRequestModel;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 
 /**
  * Mantém as solicitações de contato do cliente.
@@ -10,16 +15,30 @@ import java.util.List;
  * @since 0.1.0
  */
 public final class RequestService {
-    private final List<String> receivedRequests = new ArrayList<>();
-    private final List<String> sentRequests = new ArrayList<>();
+    private final ObservableList<BaseRequestModel> receivedRequests =
+        FXCollections.observableArrayList(
+            new ChatRequestModel(UUID.randomUUID(), "Eduardo", "Alice", ERequestStatus.ACCEPTED, "topico/dd/d/d/d"),
+            new ChatRequestModel(UUID.randomUUID(), "Eduardo2", "Alice2", ERequestStatus.PENDING, "topico/dd/d/d/d"),
+            new ChatRequestModel(UUID.randomUUID(), "Eduardo3", "Alice3", ERequestStatus.REJECTED, "topico/dd/d/d/d"),
+            new GroupJoinRequestModel(UUID.randomUUID(), "edu", "ali", "nome grupo", ERequestStatus.PENDING, "topico/g/g/g/g/g/g")
+        );
+
+    private final ObservableList<BaseRequestModel> sentRequests =
+        FXCollections.observableArrayList();
+
+    private final ObservableList<BaseRequestModel> readOnlyReceivedRequests =
+        FXCollections.unmodifiableObservableList(receivedRequests);
+
+    private final ObservableList<BaseRequestModel> readOnlySentRequests =
+        FXCollections.unmodifiableObservableList(sentRequests);
 
     /**
      * Retorna as solicitações de contato recebidas.
      *
      * @return visão não modificável das solicitações recebidas
      */
-    public List<String> receivedRequests() {
-        return Collections.unmodifiableList(receivedRequests);
+    public ObservableList<BaseRequestModel> receivedRequests() {
+        return readOnlyReceivedRequests;
     }
 
     /**
@@ -27,7 +46,7 @@ public final class RequestService {
      *
      * @return visão não modificável das solicitações enviadas
      */
-    public List<String> sentRequests() {
-        return Collections.unmodifiableList(sentRequests);
+    public ObservableList<BaseRequestModel> sentRequests() {
+        return readOnlySentRequests;
     }
 }

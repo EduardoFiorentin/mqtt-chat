@@ -12,13 +12,15 @@ import java.util.UUID;
 //   }
 // }
 
-public sealed interface RequestBaseInterface permits 
-    GroupJoinRequestPayload
-{
-    // declara os tipos gerais que toda mensagem de
-    // request deve ter 
-    EControlMessageType type();
+public sealed interface RequestBaseInterface
+    permits ChatRequestPayload,
+            ChatAcceptPayload,
+            ChatRejectPayload,
+            GroupJoinRequestPayload,
+            GroupJoinAcceptPayload,
+            GroupJoinRejectPayload {
+
+    String type();
     UUID requestId();
     String from();
-} 
-
+}

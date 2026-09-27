@@ -4,12 +4,22 @@ import java.util.UUID;
 
 
 public record GroupJoinRequestPayload(
+    String type,
     UUID requestId,
-    String from
-) implements RequestBaseInterface{
-    
-    @Override
-    public EControlMessageType type() {
-        return EControlMessageType.GROUP_JOIN_REQUEST;
+    String from,
+    GroupRequestData data
+) implements RequestBaseInterface {
+
+    public GroupJoinRequestPayload(
+        UUID requestId,
+        String from,
+        String groupName
+    ) {
+        this(
+            EControlMessageType.GROUP_JOIN_REQUEST.label,
+            requestId,
+            from,
+            new GroupRequestData(groupName)
+        );
     }
 }

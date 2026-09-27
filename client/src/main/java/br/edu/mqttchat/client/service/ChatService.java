@@ -1,9 +1,9 @@
 package br.edu.mqttchat.client.service;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.time.Instant;
 
 import br.edu.mqttchat.client.model.ConversationModel;
 import br.edu.mqttchat.client.model.MessageModel;
@@ -25,6 +25,9 @@ public final class ChatService {
         new ConversationModel("Maria"),
         new ConversationModel("Grupo MQTT")
     ));
+
+    
+
 
     /**
      * Recebe uma mensagem privada já interpretada pela camada de transporte.

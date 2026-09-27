@@ -2,6 +2,9 @@ package br.edu.mqttchat.client.ui.screens;
 
 import java.util.List;
 
+import br.edu.mqttchat.client.model.request.BaseRequestModel;
+import br.edu.mqttchat.client.model.request.ChatRequestModel;
+import br.edu.mqttchat.client.model.request.GroupJoinRequestModel;
 import br.edu.mqttchat.client.service.ChatService;
 import br.edu.mqttchat.client.service.GroupService;
 import br.edu.mqttchat.client.service.RequestService;
@@ -13,10 +16,12 @@ import br.edu.mqttchat.client.ui.panels.ChatPanel;
 import br.edu.mqttchat.client.ui.panels.Panel;
 import br.edu.mqttchat.client.ui.panels.UsersPanel;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
@@ -119,6 +124,60 @@ public final class MainScreen extends BaseScreen {
         };
     }
 
+    private Node renderRequestSection(
+        String title,
+        ObservableList<BaseRequestModel> requests,
+        String emptyMessage
+    ) {
+        Label sectionTitle = new Label(title);
+
+        ListView<BaseRequestModel> list = new ListView<>(requests);
+        list.setPlaceholder(new Label(emptyMessage));
+
+        list.setCellFactory(view -> new ListCell<>() {
+            @Override
+            protected void updateItem(BaseRequestModel request, boolean empty) {
+                super.updateItem(request, empty);
+
+                if (empty || request == null) {
+                    setText(null);
+                    setGraphic(null);
+                    return;
+                }
+
+                setText(null);
+                setGraphic(renderRequest(request));
+            }
+        });
+
+        VBox content = new VBox(12, sectionTitle, list);
+        VBox.setVgrow(list, Priority.ALWAYS);
+
+        return content;
+    }
+
+    private Node renderRequest(BaseRequestModel request) {
+        Label description = switch (request) {
+            case ChatRequestModel chat ->
+                new Label("Solicitação de conversa com " + chat.from());
+
+            case GroupJoinRequestModel group ->
+                new Label(
+                    "Solicitação para entrar no grupo " + group.groupName()
+                );
+        };
+
+        Label status = new Label(
+            switch (request.status()) {
+                case PENDING -> "Pendente";
+                case ACCEPTED -> "Aceita";
+                case REJECTED -> "Rejeitada";
+            }
+        );
+
+        return new VBox(4, description, status);
+    }
+
     /**
      * Renderiza as solicitações recebidas.
      *
@@ -129,7 +188,8 @@ public final class MainScreen extends BaseScreen {
      * @return nó JavaFX com solicitações de contato recebidas
      */
     private Node renderReceivedRequests() {
-        return renderListSection("Solicitações recebidas",
+        return renderRequestSection(
+            "Solicitações recebidas",
             requestsService.receivedRequests(),
             "Nenhuma solicitação recebida."
         );
@@ -144,11 +204,12 @@ public final class MainScreen extends BaseScreen {
      * @return nó JavaFX com solicitações de contato enviadas
      */
     private Node renderSentRequests() {
-        return renderListSection("Solicitações enviadas",
+        return renderRequestSection(
+            "Solicitações enviadas",
             requestsService.sentRequests(),
             "Nenhuma solicitação enviada."
         );
-    }
+}
 
     /**
      * Renderiza a área de grupos.
