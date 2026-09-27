@@ -8,4 +8,8 @@ public final class MqttGroupsGateway extends BaseMqttGateway {
         super(mqtt);
     }
 
+    /** Mantém o tratamento provisório já existente para mensagens de grupo. */
+    public void handleIncomingMessage(String topic, String payload) {
+        System.out.println("Mensagem de grupo: " + payload);
+    }
 }

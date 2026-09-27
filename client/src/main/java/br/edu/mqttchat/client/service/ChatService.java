@@ -3,6 +3,7 @@ package br.edu.mqttchat.client.service;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.time.Instant;
 
 import br.edu.mqttchat.client.model.ConversationModel;
 import br.edu.mqttchat.client.model.MessageModel;
@@ -25,11 +26,20 @@ public final class ChatService {
         new ConversationModel("Grupo MQTT")
     ));
 
-    public void handleIncomingMessage(String topic, String payload) {
-        System.out.println("ChatService recebeu: " + payload);
+    /**
+     * Recebe uma mensagem privada já interpretada pela camada de transporte.
+     *
+     * A inclusão da mensagem no histórico ainda não está implementada; por ora,
+     * preserva a notificação que já era exibida pelo serviço.
+     *
+     * @param fromUserId identificador de quem enviou a mensagem
+     * @param text conteúdo textual da mensagem
+     * @param timestamp instante em que a mensagem foi enviada
+     */
+    public void receivePrivateMessage(String fromUserId, String text, Instant timestamp) {
+        System.out.println("ChatService recebeu: " + text);
 
         // depois:
-        // desserializa JSON
         // salva no repository
         // avisa a interface
     }

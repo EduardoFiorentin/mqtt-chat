@@ -4,8 +4,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import br.edu.mqttchat.client.protocol.topics.MqttTopic;
-
 /**
  * Mantém as solicitações de contato do cliente.
  *
@@ -14,20 +12,6 @@ import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 public final class RequestService {
     private final List<String> receivedRequests = new ArrayList<>();
     private final List<String> sentRequests = new ArrayList<>();
-    private final UserService userService;
-
-    public RequestService(UserService userService) {
-        this.userService = userService;
-    }
-
-    public void handleIncomingMessage(String topic, String payload) {
-        System.out.println("RequestService recebeu: " + payload);
-
-        if (topic.equals(MqttTopic.CONTROL_USER.get(userService.connectedUser().get().id()))) {
-            
-        }
-    }
-
 
     /**
      * Retorna as solicitações de contato recebidas.

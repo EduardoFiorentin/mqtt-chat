@@ -5,18 +5,18 @@ import java.util.Objects;
 
 import br.edu.mqttchat.client.protocol.models.ChatMessagePayload;
 import br.edu.mqttchat.client.protocol.topics.MqttTopic;
+import br.edu.mqttchat.client.service.ChatService;
 
 /**
  * Cuida da inscrição, envio e recebimento de mensagens provenientes de chats pessoais (1x1)
  */
 public final class MqttChatGateway extends BaseMqttGateway {
-    public MqttChatGateway(MqttGateway mqtt) {
-        super(mqtt);
-    }
+    private final ChatService chatService;
 
-    // public void connect(String userId) {
-    //     mqtt.connect(required(userId, "userId"));
-    // }
+    public MqttChatGateway(MqttGateway mqtt, ChatService chatService) {
+        super(mqtt);
+        this.chatService = Objects.requireNonNull(chatService, "chatService não pode ser nulo");
+    }
 
     public void subscribeForUser(String userId) {
         String id = required(userId, "userId");
@@ -35,7 +35,9 @@ public final class MqttChatGateway extends BaseMqttGateway {
         );
     }
 
-    // public void disconnect() {
-    //     mqtt.disconnect();
-    // }
+    /** Adapta uma mensagem privada MQTT para a operação de chat da aplicação. */
+    public void handleIncomingMessage(String topic, String payload) {
+        ChatMessagePayload message = deserialize(payload, ChatMessagePayload.class);
+        chatService.receivePrivateMessage(message.from(), message.text(), message.timestamp());
+    }
 }

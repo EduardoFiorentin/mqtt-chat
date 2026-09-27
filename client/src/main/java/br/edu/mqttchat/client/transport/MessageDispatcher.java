@@ -12,13 +12,14 @@ public class MessageDispatcher {
     }
 
     public void dispatch (String topic, String payload) {
-        for (var entry: handlers.entrySet()) {
-            if (topic.startsWith(entry.getKey())) {
-                entry.getValue().accept(topic, payload);
-                return;
-            }
+        var handler = handlers.entrySet().stream()
+            .filter(entry -> topic.startsWith(entry.getKey()))
+            .max(Map.Entry.comparingByKey(java.util.Comparator.comparingInt(String::length)));
+
+        if (handler.isPresent()) {
+            handler.get().getValue().accept(topic, payload);
+            return;
         }
         System.err.println("Não há tratamento para o tópico: " + topic);
     }
 }
-

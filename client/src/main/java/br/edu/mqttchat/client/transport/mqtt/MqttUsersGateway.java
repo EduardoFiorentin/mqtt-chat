@@ -6,14 +6,15 @@ import java.util.Objects;
 import br.edu.mqttchat.client.model.UserModel;
 import br.edu.mqttchat.client.protocol.models.PresenceNotificationPayload;
 import br.edu.mqttchat.client.protocol.topics.MqttTopic;
+import br.edu.mqttchat.client.service.UserService;
 
 /** Gateway MQTT com operações e inscrições específicas de usuários. */
 public final class MqttUsersGateway extends BaseMqttGateway {
-    private final List<UserModel> users;
+    private final UserService userService;
 
-    public MqttUsersGateway(MqttGateway mqtt, List<UserModel> users) {
+    public MqttUsersGateway(MqttGateway mqtt, UserService userService) {
         super(mqtt);
-        this.users = List.copyOf(Objects.requireNonNull(users, "users não pode ser nulo"));
+        this.userService = Objects.requireNonNull(userService, "userService não pode ser nulo");
     }
 
     public void subscribeUserControll(String userId) {
@@ -21,8 +22,18 @@ public final class MqttUsersGateway extends BaseMqttGateway {
     }
 
     public void subscribeForListenAllKnownUsersPresence() {
-        for (UserModel user : users) {
+        for (UserModel user : List.copyOf(userService.users())) {
             mqtt.subscribe(MqttTopic.CONTROL_USERS.get(required(user.id(), "user.id")));
+        }
+    }
+
+    /** Adapta uma notificação MQTT de presença para a operação da aplicação. */
+    public void handleIncomingMessage(String topic, String payload) {
+        try {
+            PresenceNotificationPayload presence = deserialize(payload, PresenceNotificationPayload.class);
+            userService.updateUserStatus(presence.id(), presence.status());
+        } catch (Exception exception) {
+            System.err.println("[MqttUsersGateway] Erro ao receber presença: " + exception);
         }
     }
 

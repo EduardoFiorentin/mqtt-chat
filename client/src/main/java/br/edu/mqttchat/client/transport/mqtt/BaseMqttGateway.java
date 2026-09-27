@@ -8,7 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 /** Funcionalidades compartilhadas pelos gateways específicos do domínio. */
 abstract class BaseMqttGateway {
     protected final MqttGateway mqtt;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
 
     protected BaseMqttGateway(MqttGateway mqtt) {
         this.mqtt = Objects.requireNonNull(mqtt, "mqtt não pode ser nulo");
@@ -19,6 +19,14 @@ abstract class BaseMqttGateway {
             return objectMapper.writeValueAsString(payload);
         } catch (JsonProcessingException exception) {
             throw new IllegalStateException("Não foi possível serializar o payload MQTT", exception);
+        }
+    }
+
+    protected final <T> T deserialize(String payload, Class<T> type) {
+        try {
+            return objectMapper.readValue(payload, type);
+        } catch (JsonProcessingException exception) {
+            throw new IllegalArgumentException("Não foi possível desserializar o payload MQTT", exception);
         }
     }
 
