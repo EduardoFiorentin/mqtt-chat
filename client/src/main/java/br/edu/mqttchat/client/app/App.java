@@ -27,7 +27,7 @@ public final class App {
     public App() {
         chatService = new ChatService();
         userService = new UserService();
-        requestsService = new RequestService();
+        requestsService = new RequestService(userService);
         groupService = new GroupService();
 
         dispatcher = new MessageDispatcher();
