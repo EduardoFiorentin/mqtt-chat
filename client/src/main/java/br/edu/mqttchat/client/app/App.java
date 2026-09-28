@@ -17,7 +17,7 @@ import br.edu.mqttchat.client.transport.mqtt.MqttUsersGateway;
 public final class App {
     private final ChatService chatService;
     private final UserService userService;
-    private final RequestService requestsService;
+    private final RequestService requestService;
     private final GroupService groupService;
     private final MessageDispatcher dispatcher;
     private final MqttGateway transport;
@@ -29,7 +29,7 @@ public final class App {
     public App() {
         chatService = new ChatService();
         userService = new UserService();
-        requestsService = new RequestService();
+        requestService = new RequestService();
         groupService = new GroupService();
 
         dispatcher = new MessageDispatcher();
@@ -37,7 +37,7 @@ public final class App {
         chatMqtt = new MqttChatGateway(transport, chatService);
         usersMqtt = new MqttUsersGateway(transport, userService);
         groupsMqtt = new MqttGroupsGateway(transport);
-        requestsMqtt = new MqttRequestsGateway(transport, userService);
+        requestsMqtt = new MqttRequestsGateway(transport, userService, requestService);
     }
 
     private void configureDispatcher() {
@@ -90,7 +90,7 @@ public final class App {
     }
 
     public RequestService requestsService() {
-        return requestsService;
+        return requestService;
     }
 
     public GroupService groupService() {

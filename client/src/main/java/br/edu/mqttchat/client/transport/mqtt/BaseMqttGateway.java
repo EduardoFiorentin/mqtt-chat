@@ -3,6 +3,7 @@ package br.edu.mqttchat.client.transport.mqtt;
 import java.util.Objects;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /** Funcionalidades compartilhadas pelos gateways específicos do domínio. */
@@ -36,4 +37,15 @@ abstract class BaseMqttGateway {
         }
         return value;
     }
+
+    protected final JsonNode readTree(String payload) {
+    try {
+        return objectMapper.readTree(payload);
+    } catch (JsonProcessingException exception) {
+        throw new IllegalArgumentException(
+            "Não foi possível desserializar o payload MQTT",
+            exception
+        );
+    }
+}
 }

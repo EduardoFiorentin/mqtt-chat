@@ -49,4 +49,14 @@ public final class RequestService {
     public ObservableList<BaseRequestModel> sentRequests() {
         return readOnlySentRequests;
     }
+
+    public void computeJoinGroupRequest(UUID requestId, String requestFrom, String groupName) {
+        
+        // verificar se: 
+        // - Grupo existe é o usuário atual é adm
+        
+        System.out.println("RequestId: "+requestId);
+
+
+    }
 }

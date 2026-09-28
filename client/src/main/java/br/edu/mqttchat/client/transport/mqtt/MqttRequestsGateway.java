@@ -1,6 +1,9 @@
 package br.edu.mqttchat.client.transport.mqtt;
 
+import com.fasterxml.jackson.databind.JsonNode;
+
 import br.edu.mqttchat.client.protocol.models.requests.EControlMessageType;
+import br.edu.mqttchat.client.protocol.models.requests.GroupJoinRequestPayload;
 import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import br.edu.mqttchat.client.service.RequestService;
 import br.edu.mqttchat.client.service.UserService;
@@ -26,19 +29,75 @@ public final class MqttRequestsGateway extends BaseMqttGateway {
         mqtt.subscribe(MqttTopic.CONTROL_USER.get(connectedUserId));
     }
 
-    private record ControlMessageHeader(String type) {}
+    // private record ControlMessageHeader(String type) {}
+
+
+
+    // Tratamento de mensagens 
+    // -------------------------------------------------------------------------------
 
     public void handleIncomingMessage(String topic, String payload) {
-        ControlMessageHeader header = deserialize(payload, ControlMessageHeader.class);
+        try {
+            System.out.println("Entrou!");
+            // ControlMessageHeader header = deserialize(payload, ControlMessageHeader.class);
+            JsonNode json = readTree(payload);
+            String typeValue = json.get("type").asText();
+            EControlMessageType requestType = EControlMessageType.fromLabel(typeValue);
+            System.out.println(requestType.toString());
+            
+            switch (requestType) {
+                case CHAT_REQUEST -> {
+                    System.out.println("Request CHAT_REQUEST recebido - ainda não tratado");
+                }
+                case CHAT_ACCEPT -> {
+                    System.out.println("Request CHAT_ACCEPT recebido - ainda não tratado");
+                }
+                case CHAT_REJECT -> {
+                    System.out.println("Request CHAT_REJECT recebido - ainda não tratado");
+                }
+                case GROUP_JOIN_REQUEST -> {
+                    System.out.println("Request GROUP_JOIN_REQUEST recebido");
 
-        switch (EControlMessageType.fromLabel(header.type())) {
-            case CHAT_REQUEST -> {}
-            case CHAT_ACCEPT -> {}
-            case CHAT_REJECT -> {}
-            case GROUP_JOIN_REQUEST -> {}
-            case GROUP_JOIN_ACCEPT -> {}
-            case GROUP_JOIN_REJECT -> {}
+                    GroupJoinRequestPayload payload_desc = deserialize(payload, GroupJoinRequestPayload.class);
+                    handleGroupJoinRequestMessage(payload_desc);
+                    
+                }
+                case GROUP_JOIN_ACCEPT -> {
+                    System.out.println("Request GROUP_JOIN_ACCEPT recebido - ainda não tratado");
+                }
+                case GROUP_JOIN_REJECT -> {
+                    System.out.println("Request GROUP_JOIN_REJECT recebido - ainda não tratado");
+                }
+                default -> {
+                    System.out.println(
+                        "MqttRequestGateway - Solicitação não reconhecida. type: " 
+                        + requestType.toString()
+                    );
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Except: "+ e.toString() + "\n" + e.getCause());
         }
     }
+
+    // private void handleAcceptChatMessage() {
+
+    // }
+
+    // private void handleRejectChatMessage() {
+        
+    // }
+
+    private void handleGroupJoinRequestMessage(GroupJoinRequestPayload payload) {
+        requestService.computeJoinGroupRequest(payload.requestId(), payload.from(), payload.data().groupName());
+    }
+
+    // private void handleGroupJoinrejectMessage() {
+        
+    // }
+
+    // private void handleGroupJoinRejectMessage() {
+        
+    // }
 
 }
