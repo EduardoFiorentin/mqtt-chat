@@ -9,6 +9,7 @@ import org.eclipse.paho.mqttv5.client.MqttAsyncClient;
 import org.eclipse.paho.mqttv5.client.MqttCallback;
 import org.eclipse.paho.mqttv5.client.MqttConnectionOptions;
 import org.eclipse.paho.mqttv5.client.MqttDisconnectResponse;
+import org.eclipse.paho.mqttv5.client.persist.MqttDefaultFilePersistence;
 import org.eclipse.paho.mqttv5.common.MqttException;
 import org.eclipse.paho.mqttv5.common.MqttMessage;
 import org.eclipse.paho.mqttv5.common.packet.MqttProperties;
@@ -26,9 +27,14 @@ public final class MqttGateway {
 
     public void connect(UUID clientId) {
         try {
+
+            var persistence =
+                new MqttDefaultFilePersistence("./mqtt-persistence");
+
             client = new MqttAsyncClient(
                 BROKER_URI,
-                Objects.requireNonNull(clientId, "clientId não pode ser nulo").toString()
+                Objects.requireNonNull(clientId, "clientId não pode ser nulo").toString(),
+                persistence
             );
             client.setCallback(new MqttCallback() {
                 @Override
