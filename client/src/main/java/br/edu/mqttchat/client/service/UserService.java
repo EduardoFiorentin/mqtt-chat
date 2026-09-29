@@ -2,6 +2,7 @@ package br.edu.mqttchat.client.service;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 import br.edu.mqttchat.client.model.UserModel;
 import javafx.application.Platform;
@@ -31,8 +32,8 @@ public final class UserService {
 
     public void loadUsers() {
         users = FXCollections.observableArrayList(
-            new UserModel("123", "A", false),
-            new UserModel("321", "B", false)
+            new UserModel(UUID.fromString("00000000-0000-0000-0000-000000000001"), "A", false),
+            new UserModel(UUID.fromString("00000000-0000-0000-0000-000000000002"), "B", false)
         );
     
         // caso haja usuário conectado, a lista visível de usuários não inclui o mesmo
@@ -90,8 +91,8 @@ public final class UserService {
      *
      * @param userId identificador do usuário que será removido
      */
-    public void removeUser(String userId) {
-        final String id = Objects.requireNonNull(userId, "userId não pode ser nulo");
+    public void removeUser(UUID userId) {
+        final UUID id = Objects.requireNonNull(userId, "userId não pode ser nulo");
         Platform.runLater(() -> users.removeIf(user -> user.id().equals(id)));
     }
 
@@ -105,8 +106,8 @@ public final class UserService {
      * @param userId identificador do usuário
      * @param online {@code true} para online; {@code false} para offline
      */
-    public void updateUserStatus(String userId, boolean online) {
-        final String id = Objects.requireNonNull(userId, "userId não pode ser nulo");
+    public void updateUserStatus(UUID userId, boolean online) {
+        final UUID id = Objects.requireNonNull(userId, "userId não pode ser nulo");
 
         // O runLater atualiza a lista base, que é observada pela readOnly,
         // que por sua vez é observada pelo resto do sistema.

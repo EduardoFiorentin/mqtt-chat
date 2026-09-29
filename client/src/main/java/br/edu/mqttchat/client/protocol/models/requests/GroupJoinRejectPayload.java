@@ -5,13 +5,13 @@ import java.util.UUID;
 public record GroupJoinRejectPayload(
     String type,
     UUID requestId,
-    String from,
+    UUID from,
     GroupRequestData data
 ) implements RequestBaseInterface {
 
     public GroupJoinRejectPayload(
         UUID requestId,
-        String fromUserId,
+        UUID fromUserId,
         String groupName
     ) {
         this(

@@ -1,7 +1,9 @@
 package br.edu.mqttchat.client.model;
 
+import java.util.UUID;
+
 public record UserModel(
-    String id,
+    UUID id,
     String name, 
     Boolean status
 ) {

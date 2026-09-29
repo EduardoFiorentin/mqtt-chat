@@ -5,11 +5,11 @@ import java.util.UUID;
 public record ChatRequestPayload(
     String type,
     UUID requestId,
-    String from,
+    UUID from,
     EmptyData data
 ) implements RequestBaseInterface {
 
-    public ChatRequestPayload(UUID requestId, String fromUserId) {
+    public ChatRequestPayload(UUID requestId, UUID fromUserId) {
         this(
             EControlMessageType.CHAT_REQUEST.label,
             requestId,

@@ -1,5 +1,8 @@
 package br.edu.mqttchat.client.protocol.topics;
 
+import java.util.Objects;
+import java.util.UUID;
+
 public enum MqttTopic {
 
     // Onde é publicada a presença dos usuários
@@ -27,7 +30,9 @@ public enum MqttTopic {
         return (PREFIX + path).replace("/%s", "");
     }
 
-    public String get(String value) {
-        return PREFIX + path.formatted(value);
+    public String get(UUID value) {
+        return PREFIX + path.formatted(
+            Objects.requireNonNull(value, "value não pode ser nulo")
+        );
     }
 }

@@ -1,5 +1,7 @@
 package br.edu.mqttchat.client.transport.mqtt;
 
+import java.util.UUID;
+
 import com.fasterxml.jackson.databind.JsonNode;
 
 import br.edu.mqttchat.client.protocol.models.requests.EControlMessageType;
@@ -25,7 +27,7 @@ public final class MqttRequestsGateway extends BaseMqttGateway {
 
     // assinar o próprio tópico de requests
     public void subscribeRequestsTopic() {
-        String connectedUserId = userService.connectedUser().get().id();
+        UUID connectedUserId = userService.connectedUser().get().id();
         mqtt.subscribe(MqttTopic.CONTROL_USER.get(connectedUserId));
     }
 
@@ -89,7 +91,7 @@ public final class MqttRequestsGateway extends BaseMqttGateway {
     // }
 
     private void handleGroupJoinRequestMessage(GroupJoinRequestPayload payload) {
-        String fromUserId = payload.from();
+        UUID fromUserId = payload.from();
         requestService.computeJoinGroupRequest(
             payload.requestId(),
             fromUserId,

@@ -5,13 +5,13 @@ import java.util.UUID;
 public record ChatAcceptPayload(
     String type,
     UUID requestId,
-    String from,
+    UUID from,
     ChatAcceptData data
 ) implements RequestBaseInterface {
 
     public ChatAcceptPayload(
         UUID requestId,
-        String fromUserId,
+        UUID fromUserId,
         String sessionTopic
     ) {
         this(

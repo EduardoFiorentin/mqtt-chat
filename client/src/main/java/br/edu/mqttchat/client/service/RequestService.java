@@ -19,10 +19,10 @@ import javafx.collections.ObservableList;
 public final class RequestService {
     private final ObservableList<BaseRequestModel> receivedRequests =
         FXCollections.observableArrayList(
-            new ChatRequestModel(UUID.randomUUID(), "id_eduardo", "id_alice", ERequestStatus.ACCEPTED, "topico/dd/d/d/d"),
-            new ChatRequestModel(UUID.randomUUID(), "id_eduardo_2", "id_alice_2", ERequestStatus.PENDING, "topico/dd/d/d/d"),
-            new ChatRequestModel(UUID.randomUUID(), "id_eduardo_3", "id_alice_3", ERequestStatus.REJECTED, "topico/dd/d/d/d"),
-            new GroupJoinRequestModel(UUID.randomUUID(), "id_edu", "id_ali", "nome grupo", ERequestStatus.PENDING, "topico/g/g/g/g/g/g")
+            new ChatRequestModel(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ERequestStatus.ACCEPTED, "topico/dd/d/d/d"),
+            new ChatRequestModel(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ERequestStatus.PENDING, "topico/dd/d/d/d"),
+            new ChatRequestModel(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ERequestStatus.REJECTED, "topico/dd/d/d/d"),
+            new GroupJoinRequestModel(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "nome grupo", ERequestStatus.PENDING, "topico/g/g/g/g/g/g")
         );
 
     private final ObservableList<BaseRequestModel> sentRequests = FXCollections.observableArrayList();
@@ -68,7 +68,7 @@ public final class RequestService {
      */
     public void computeJoinGroupRequest(
         UUID requestId,
-        String requestFromUserId,
+        UUID requestFromUserId,
         String groupName
     ) {
         

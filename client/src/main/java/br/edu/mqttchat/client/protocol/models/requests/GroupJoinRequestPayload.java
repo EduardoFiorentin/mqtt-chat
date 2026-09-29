@@ -6,13 +6,13 @@ import java.util.UUID;
 public record GroupJoinRequestPayload(
     String type,
     UUID requestId,
-    String from,
+    UUID from,
     GroupRequestData data
 ) implements RequestBaseInterface {
 
     public GroupJoinRequestPayload(
         UUID requestId,
-        String fromUserId,
+        UUID fromUserId,
         String groupName
     ) {
         this(

@@ -4,8 +4,8 @@ import java.util.UUID;
 
 public record GroupJoinRequestModel(
     UUID id,
-    String fromUserId,
-    String toUserId,
+    UUID fromUserId,
+    UUID toUserId,
     String groupName,
     ERequestStatus status,
     String sessionTopic

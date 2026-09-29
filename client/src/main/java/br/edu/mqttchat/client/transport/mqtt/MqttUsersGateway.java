@@ -2,6 +2,7 @@ package br.edu.mqttchat.client.transport.mqtt;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 import br.edu.mqttchat.client.model.UserModel;
 import br.edu.mqttchat.client.protocol.models.PresenceNotificationPayload;
@@ -17,13 +18,15 @@ public final class MqttUsersGateway extends BaseMqttGateway {
         this.userService = Objects.requireNonNull(userService, "userService não pode ser nulo");
     }
 
-    public void subscribeUserControll(String userId) {
-        mqtt.subscribe(MqttTopic.CONTROL_USER.get(required(userId, "userId")));
+    public void subscribeUserControll(UUID userId) {
+        mqtt.subscribe(MqttTopic.CONTROL_USER.get(
+            Objects.requireNonNull(userId, "userId não pode ser nulo")
+        ));
     }
 
     public void subscribeForListenAllKnownUsersPresence() {
         for (UserModel user : List.copyOf(userService.users())) {
-            mqtt.subscribe(MqttTopic.CONTROL_USERS.get(required(user.id(), "user.id")));
+            mqtt.subscribe(MqttTopic.CONTROL_USERS.get(user.id()));
         }
     }
 
@@ -37,8 +40,8 @@ public final class MqttUsersGateway extends BaseMqttGateway {
         }
     }
 
-    public void publishUserPresence(String userId, boolean online) {
-        String id = required(userId, "userId");
+    public void publishUserPresence(UUID userId, boolean online) {
+        UUID id = Objects.requireNonNull(userId, "userId não pode ser nulo");
         mqtt.publish(MqttTopic.CONTROL_USERS.get(id),
             serialize(new PresenceNotificationPayload(id, online)),
             true

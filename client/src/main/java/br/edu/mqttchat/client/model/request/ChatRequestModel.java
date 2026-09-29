@@ -4,8 +4,8 @@ import java.util.UUID;
 
 public record ChatRequestModel(
     UUID id,
-    String fromUserId,
-    String toUserId,
+    UUID fromUserId,
+    UUID toUserId,
     ERequestStatus status,
     String sessionTopic
 ) 

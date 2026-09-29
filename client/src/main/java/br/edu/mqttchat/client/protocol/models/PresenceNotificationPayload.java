@@ -1,6 +1,8 @@
 package br.edu.mqttchat.client.protocol.models;
 
+import java.util.UUID;
+
 public record PresenceNotificationPayload(
-    String id,
+    UUID id,
     Boolean status
 ){}

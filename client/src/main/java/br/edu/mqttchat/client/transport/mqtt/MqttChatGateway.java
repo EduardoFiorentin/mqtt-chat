@@ -2,6 +2,7 @@ package br.edu.mqttchat.client.transport.mqtt;
 
 import java.time.Instant;
 import java.util.Objects;
+import java.util.UUID;
 
 import br.edu.mqttchat.client.protocol.models.ChatMessagePayload;
 import br.edu.mqttchat.client.protocol.topics.MqttTopic;
@@ -18,19 +19,21 @@ public final class MqttChatGateway extends BaseMqttGateway {
         this.chatService = Objects.requireNonNull(chatService, "chatService não pode ser nulo");
     }
 
-    public void subscribeForUser(String userId) {
-        String id = required(userId, "userId");
+    public void subscribeForUser(UUID userId) {
+        UUID id = Objects.requireNonNull(userId, "userId não pode ser nulo");
         mqtt.subscribe(MqttTopic.CHAT_PERSONAL.get(id));
     }
 
-    public void sendPrivateMessage(String fromUserId, String destinationUserId, String text) {
+    public void sendPrivateMessage(UUID fromUserId, UUID destinationUserId, String text) {
         ChatMessagePayload payload = new ChatMessagePayload(
-            required(fromUserId, "fromUserId"),
+            Objects.requireNonNull(fromUserId, "fromUserId não pode ser nulo"),
             Objects.requireNonNull(text, "text não pode ser nulo"),
             Instant.now()
         );
         mqtt.publish(
-            MqttTopic.CHAT_PERSONAL.get(required(destinationUserId, "destinationUserId")),
+            MqttTopic.CHAT_PERSONAL.get(
+                Objects.requireNonNull(destinationUserId, "destinationUserId não pode ser nulo")
+            ),
             serialize(payload)
         );
     }

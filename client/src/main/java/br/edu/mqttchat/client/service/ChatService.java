@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 import br.edu.mqttchat.client.model.ConversationModel;
 import br.edu.mqttchat.client.model.MessageModel;
@@ -39,7 +40,7 @@ public final class ChatService {
      * @param text conteúdo textual da mensagem
      * @param timestamp instante em que a mensagem foi enviada
      */
-    public void receivePrivateMessage(String fromUserId, String text, Instant timestamp) {
+    public void receivePrivateMessage(UUID fromUserId, String text, Instant timestamp) {
         System.out.println("ChatService recebeu: " + text);
 
         // depois:

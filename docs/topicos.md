@@ -29,7 +29,7 @@ Tópicos assinados por todos os clientes conectados, utilizados para manter o es
 * **Payload:**
 ```json
 {
-  "id": "nome_do_usuario",
+  "id": "00000000-0000-0000-0000-000000000001",
   "status": "online" // ou "offline"
 }
 
@@ -51,8 +51,11 @@ Tópicos assinados por todos os clientes conectados, utilizados para manter o es
 ```json
 {
   "name": "nome_do_grupo",
-  "leader": "id_do_lider",
-  "members": ["id_membro_1", "id_membro_2"]
+  "leader": "00000000-0000-0000-0000-000000000001",
+  "members": [
+    "00000000-0000-0000-0000-000000000001",
+    "00000000-0000-0000-0000-000000000002"
+  ]
 }
 
 ```
@@ -67,7 +70,7 @@ Tópicos assinados por todos os clientes conectados, utilizados para manter o es
 
 Canal exclusivo para interação de controle com clientes especficos, permitindo a troca de solicitações e respostas.
 
-* **Tópico:** `mqttchat/v1/control/<id-usuário>`
+* **Tópico:** `mqttchat/v1/control/<uuid-usuário>`
 * **Descrição:** Funciona como a "caixa de entrada" de requisições do usuário. É utilizado para receber propostas de conversas um-a-um, respostas a solicitações enviadas e pedidos para ingressar em grupos liderados pelo proprietário do tópico.
 
 
@@ -80,7 +83,7 @@ Canal exclusivo para interação de controle com clientes especficos, permitindo
 ```json
 {
   "type": "chat_request",
-  "from": "id_solicitante"
+  "from": "00000000-0000-0000-0000-000000000002"
 }
 
 ```
@@ -90,8 +93,8 @@ Canal exclusivo para interação de controle com clientes especficos, permitindo
 ```json
 {
   "type": "chat_accept",
-  "from": "id_solicitado",
-  "session_topic": "mqttchat/v1/chat/personal/<ID_X>_<ID_Y>_<TIMESTAMP>"
+  "from": "00000000-0000-0000-0000-000000000001",
+  "session_topic": "mqttchat/v1/chat/personal/<UUID_X>_<UUID_Y>_<TIMESTAMP>"
 }
 ```
 
@@ -99,7 +102,7 @@ Canal exclusivo para interação de controle com clientes especficos, permitindo
 ```json
 {
   "type": "chat_reject",
-  "from": "id_solicitado",
+  "from": "00000000-0000-0000-0000-000000000001",
   "session_topic": null
 }
 ```
@@ -116,7 +119,7 @@ Este, por sua vez, pode aceitar ou rejeitar a entrada.
 ```json
 {
   "type": "group_join_request",
-  "from": "id_solicitante",
+  "from": "00000000-0000-0000-0000-000000000002",
   "group_name": "nome_do_grupo"
 }
 
@@ -129,8 +132,8 @@ Este, por sua vez, pode aceitar ou rejeitar a entrada.
 ```json
 {
   "type": "group_join_accept",
-  "from": "id_solicitado",
-  "session_topic": "mqttchat/v1/chat/group/<group_conversation_id>"
+  "from": "00000000-0000-0000-0000-000000000001",
+  "session_topic": "mqttchat/v1/chat/group/<UUID_CONVERSA_GRUPO>"
 }
 ```
 
@@ -139,7 +142,7 @@ Este, por sua vez, pode aceitar ou rejeitar a entrada.
 ```json
 {
   "type": "group_join_reject",
-  "from": "id_solicitado",
+  "from": "00000000-0000-0000-0000-000000000001",
   "session_topic": null
 }
 ```
@@ -160,7 +163,7 @@ Canais destinados exclusivamente ao tráfego de mensagens de texto entre usuári
 * **Formato do Payload (JSON):**
 ```json
 {
-  "from": "id_remetente",
+  "from": "00000000-0000-0000-0000-000000000001",
   "text": "Conteúdo da mensagem...",
   "timestamp": "2026-10-01T14:30:00Z"
 }
@@ -177,7 +180,7 @@ Quando ingressa, o novo membro recebe no payload do seu aceite um tópico onde d
 
 Toda a conversa é feita por um canal estático gerado no momento da criação de um novo grupo.
 
-* **Tópico de conversa:** `mqttchat/v1/chat/group/<id-sec-grupo>`
+* **Tópico de conversa:** `mqttchat/v1/chat/group/<uuid-conversa-grupo>`
 
 * **Regra de Acesso:** Apenas os usuários presentes na lista de `members` (definida no tópico global `GROUPS`) devem assinar e publicar neste tópico.
 
@@ -185,10 +188,9 @@ Toda a conversa é feita por um canal estático gerado no momento da criação d
 * **Formato do Payload (JSON):**
 ```json
 {
-  "from": "id_remetente",
+  "from": "00000000-0000-0000-0000-000000000001",
   "text": "Conteúdo da mensagem para o grupo...",
   "timestamp": "2026-10-01T15:45:12Z"
 }
 
 ```
-

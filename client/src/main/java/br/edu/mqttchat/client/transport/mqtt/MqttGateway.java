@@ -2,6 +2,7 @@ package br.edu.mqttchat.client.transport.mqtt;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
+import java.util.UUID;
 
 import org.eclipse.paho.mqttv5.client.IMqttToken;
 import org.eclipse.paho.mqttv5.client.MqttAsyncClient;
@@ -25,9 +26,12 @@ public final class MqttGateway {
         this.dispatcher = Objects.requireNonNull(dispatcher, "dispatcher não pode ser nulo");
     }
 
-    public void connect(String clientId) {
+    public void connect(UUID clientId) {
         try {
-            client = new MqttAsyncClient(BROKER_URI, "client-mqttchat-"+clientId);
+            client = new MqttAsyncClient(
+                BROKER_URI,
+                Objects.requireNonNull(clientId, "clientId não pode ser nulo").toString()
+            );
             client.setCallback(new MqttCallback() {
                 @Override
                 public void messageArrived(String topic, MqttMessage message) {

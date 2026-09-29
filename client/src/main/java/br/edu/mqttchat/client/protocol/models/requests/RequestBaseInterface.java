@@ -6,7 +6,7 @@ import java.util.UUID;
 // {
 //   "type": "group_join_request",
 //   "request_id": "6d99e670-14bb-4b80-8659-a9e4ef23bb11",
-//   "from": "id_solicitante",
+//   "from": "00000000-0000-0000-0000-000000000002",
 //   "data": {
 //     "group_name": "redes"
 //   }
@@ -22,5 +22,5 @@ public sealed interface RequestBaseInterface
 
     String type();
     UUID requestId();
-    String from();
+    UUID from();
 }
