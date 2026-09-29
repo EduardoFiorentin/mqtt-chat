@@ -10,7 +10,7 @@ import java.util.List;
  * @since 0.1.0
  */
 public final class GroupService {
-    private final List<String> groups = new ArrayList<>(List.of("Grupo MQTT"));
+    private final List<String> groups = new ArrayList<>(List.of());
 
     /**
      * Retorna os grupos conhecidos.
