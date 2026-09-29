@@ -23,14 +23,17 @@ public final class RequestService {
             new GroupJoinRequestModel(UUID.randomUUID(), "edu", "ali", "nome grupo", ERequestStatus.PENDING, "topico/g/g/g/g/g/g")
         );
 
-    private final ObservableList<BaseRequestModel> sentRequests =
-        FXCollections.observableArrayList();
+    private final ObservableList<BaseRequestModel> sentRequests = FXCollections.observableArrayList();
+    private final ObservableList<BaseRequestModel> readOnlyReceivedRequests = FXCollections.unmodifiableObservableList(receivedRequests);
+    private final ObservableList<BaseRequestModel> readOnlySentRequests = FXCollections.unmodifiableObservableList(sentRequests);
 
-    private final ObservableList<BaseRequestModel> readOnlyReceivedRequests =
-        FXCollections.unmodifiableObservableList(receivedRequests);
+    private final UserService userService;
 
-    private final ObservableList<BaseRequestModel> readOnlySentRequests =
-        FXCollections.unmodifiableObservableList(sentRequests);
+    
+    public RequestService(UserService userService) {
+        this.userService = userService;
+    }
+
 
     /**
      * Retorna as solicitações de contato recebidas.
@@ -52,11 +55,41 @@ public final class RequestService {
 
     public void computeJoinGroupRequest(UUID requestId, String requestFrom, String groupName) {
         
+        // request de entrada em grupo é o que inicia um registro na lista de solicitações
+        // logo, não deve ter um registro existente do mesmo tipo 
+
         // verificar se: 
+        // - Request não é repetido 
+        //      (existe um request da mesma pessoa, 
+        //      para o mesmo grupo e em estado PENDING ou ACCEPTED)
+
+        System.out.println("Iniciando inclusão");
+
+        BaseRequestModel requestFound = receivedRequests.stream().filter(item -> {
+            if (item.from() == requestFrom) {
+                if (item instanceof GroupJoinRequestModel itemGroup) {
+                    return itemGroup.groupName() == groupName;
+                }
+            }
+            return false;
+        }).findFirst().orElse(null);
+        
         // - Grupo existe é o usuário atual é adm
+        // TODO Incluir verificação
+        
+        if (requestFound != null) {
+            System.out.println("RequestService: Solicitação encontrada para [pessoa: "+requestFrom+", grupo: "+groupName+"]. Ignorando...");
+            return;
+        }
+
+        GroupJoinRequestModel newRequest =
+            new GroupJoinRequestModel(requestId, requestFrom, userService.connectedUser().get().id(), groupName, ERequestStatus.PENDING, null);
+        
         
         System.out.println("RequestId: "+requestId);
 
+        receivedRequests.add(newRequest);
 
+        System.out.println("Inclusão sucesso!");
     }
 }

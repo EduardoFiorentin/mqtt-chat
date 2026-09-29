@@ -29,7 +29,7 @@ public final class App {
     public App() {
         chatService = new ChatService();
         userService = new UserService();
-        requestService = new RequestService();
+        requestService = new RequestService(userService);
         groupService = new GroupService();
 
         dispatcher = new MessageDispatcher();
