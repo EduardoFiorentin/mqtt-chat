@@ -1,9 +1,7 @@
 package br.edu.mqttchat.client.transport.publishers;
 
-import java.util.Objects;
 import java.util.UUID;
 
-import br.edu.mqttchat.client.model.GroupModel;
 import br.edu.mqttchat.client.protocol.models.requests.GroupJoinRequestPayload;
 import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import br.edu.mqttchat.client.transport.BaseMqttTransport;
@@ -15,19 +13,20 @@ public final class MqttRequestPublisher extends BaseMqttTransport {
         super(mqtt);
     }
 
-    public void publishGroupJoinRequest(UUID fromUserId, GroupModel group) {
+    public void publishGroupJoinRequest(UUID fromUserId, UUID groupLeaderId, UUID targetGroupId) {
         // GroupModel targetGroup = java.util.Objects.requireNonNull(group, "group não pode ser nulo");
-        GroupModel targetGroup = Objects.requireNonNull(group, "group não pode ser nulo");
+        // GroupModel targetGroup = Objects.requireNonNull(group, "group não pode ser nulo");
         
         GroupJoinRequestPayload payload = new GroupJoinRequestPayload(
             UUID.randomUUID(),
             fromUserId,
-            targetGroup.id()
+            targetGroupId
         );
 
         mqtt.publish(
-            MqttTopic.CONTROL_USER.get(targetGroup.leader().id()),
-            serialize(payload)
+            MqttTopic.CONTROL_USER.get(groupLeaderId),
+            serialize(payload),
+            1
         );
     }
 }

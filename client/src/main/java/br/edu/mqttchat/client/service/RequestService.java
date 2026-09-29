@@ -21,10 +21,10 @@ import javafx.collections.ObservableList;
 public final class RequestService {
     private final ObservableList<BaseRequestModel> receivedRequests =
         FXCollections.observableArrayList(
-            new ChatRequestModel(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ERequestStatus.ACCEPTED, "topico/dd/d/d/d"),
-            new ChatRequestModel(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ERequestStatus.PENDING, "topico/dd/d/d/d"),
-            new ChatRequestModel(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ERequestStatus.REJECTED, "topico/dd/d/d/d"),
-            new GroupJoinRequestModel(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ERequestStatus.PENDING, "topico/g/g/g/g/g/g")
+            // new ChatRequestModel(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ERequestStatus.ACCEPTED, "topico/dd/d/d/d"),
+            // new ChatRequestModel(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ERequestStatus.PENDING, "topico/dd/d/d/d"),
+            // new ChatRequestModel(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ERequestStatus.REJECTED, "topico/dd/d/d/d"),
+            // new GroupJoinRequestModel(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ERequestStatus.PENDING, "topico/g/g/g/g/g/g")
         );
 
     private final ObservableList<BaseRequestModel> sentRequests = FXCollections.observableArrayList();
@@ -132,6 +132,6 @@ public final class RequestService {
         UUID fromUserId = userService.connectedUser()
             .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"))
             .id();
-        requestPublisher.publishGroupJoinRequest(fromUserId, group);
+        requestPublisher.publishGroupJoinRequest(fromUserId, group.leader().id(), group.id());
     }
 }

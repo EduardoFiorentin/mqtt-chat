@@ -16,7 +16,9 @@ import javafx.collections.ObservableList;
  * @since 0.1.0
  */
 public final class GroupService {
-    private final ObservableList<GroupModel> groups = FXCollections.observableArrayList();
+    private final ObservableList<GroupModel> groups = FXCollections.observableArrayList(
+        new GroupModel(UUID.fromString("10000000-0000-0000-0000-000000000000"), "Redes", new UserModel(UUID.fromString("00000000-0000-0000-0000-000000000001"), "A", false), List.of(), UUID.randomUUID())
+    );
     private final ObservableList<GroupModel> readOnlyGroups =
         FXCollections.unmodifiableObservableList(groups);
     private final UserService userService;

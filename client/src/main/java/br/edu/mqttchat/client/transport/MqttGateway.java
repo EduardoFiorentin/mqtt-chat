@@ -72,6 +72,7 @@ public final class MqttGateway {
             options.setPassword("admin".getBytes(StandardCharsets.UTF_8));
             options.setAutomaticReconnect(true);
             options.setCleanStart(false);
+            options.setSessionExpiryInterval(86400L);
             client.connect(options).waitForCompletion();
         } catch (MqttException exception) {
             throw new IllegalStateException("Não foi possível inicializar o cliente MQTT", exception);
