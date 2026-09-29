@@ -1,11 +1,13 @@
 package br.edu.mqttchat.client.service;
 
+import java.util.Objects;
 import java.util.UUID;
 
 import br.edu.mqttchat.client.model.request.BaseRequestModel;
 import br.edu.mqttchat.client.model.request.ChatRequestModel;
 import br.edu.mqttchat.client.model.request.ERequestStatus;
 import br.edu.mqttchat.client.model.request.GroupJoinRequestModel;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
@@ -53,6 +55,17 @@ public final class RequestService {
         return readOnlySentRequests;
     }
 
+
+    /**
+     * Computa solicitação recebida de entrada em grupo.
+     * 
+     * Usada quando alguém direciona uma solicitação de entrada em grupo para o topico
+     * de controle do usuário (para entrar em um grupo que está no controle dele)
+     * 
+     * @param requestId id único da requisição
+     * @param requestFrom nome do usuário solicitando a entrada
+     * @param groupName a qual grupo é direcionada a solicitação de entrada
+     */
     public void computeJoinGroupRequest(UUID requestId, String requestFrom, String groupName) {
         
         // request de entrada em grupo é o que inicia um registro na lista de solicitações
@@ -63,33 +76,48 @@ public final class RequestService {
         //      (existe um request da mesma pessoa, 
         //      para o mesmo grupo e em estado PENDING ou ACCEPTED)
 
-        System.out.println("Iniciando inclusão");
+        // como a ObservableList está ligada diretamente a uma ListView (na screen)
+        // a operação deve ocorrer dentro da JavaFX Application Thread
 
-        BaseRequestModel requestFound = receivedRequests.stream().filter(item -> {
-            if (item.from() == requestFrom) {
-                if (item instanceof GroupJoinRequestModel itemGroup) {
-                    return itemGroup.groupName() == groupName;
+        Platform.runLater(() -> {
+            System.out.println("Iniciando inclusão");
+            
+            BaseRequestModel requestFound = receivedRequests.stream().filter(item -> {
+                if (!Objects.equals(item.from(), requestFrom)) {
+                    return false;
                 }
+
+                // pattern matching com GroupJoinRequestModel 
+                if (item instanceof GroupJoinRequestModel itemGroup) {
+                    return Objects.equals(itemGroup.groupName(), groupName)
+                        && (
+                            itemGroup.status() == ERequestStatus.PENDING
+                            || itemGroup.status() == ERequestStatus.ACCEPTED
+                        );
+                }
+                
+                return false;
+
+            }).findFirst().orElse(null);
+                
+            if (requestFound != null) {
+                System.out.println("RequestService: Solicitação encontrada para [pessoa: "+requestFrom+", grupo: "+groupName+"]. Ignorando...");
+                return;
             }
-            return false;
-        }).findFirst().orElse(null);
-        
-        // - Grupo existe é o usuário atual é adm
-        // TODO Incluir verificação
-        
-        if (requestFound != null) {
-            System.out.println("RequestService: Solicitação encontrada para [pessoa: "+requestFrom+", grupo: "+groupName+"]. Ignorando...");
-            return;
-        }
+            System.out.println("Inclusão sucesso!");
 
-        GroupJoinRequestModel newRequest =
-            new GroupJoinRequestModel(requestId, requestFrom, userService.connectedUser().get().id(), groupName, ERequestStatus.PENDING, null);
+            GroupJoinRequestModel newRequest =
+                new GroupJoinRequestModel(
+                    requestId, 
+                    requestFrom, 
+                    userService.connectedUser().get().id(), 
+                    groupName, 
+                    ERequestStatus.PENDING, null
+                );
         
-        
-        System.out.println("RequestId: "+requestId);
+            receivedRequests.add(newRequest);
 
-        receivedRequests.add(newRequest);
+        });
 
-        System.out.println("Inclusão sucesso!");
     }
 }
