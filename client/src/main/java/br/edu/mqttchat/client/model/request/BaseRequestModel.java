@@ -7,8 +7,8 @@ public sealed interface BaseRequestModel
     permits ChatRequestModel, GroupJoinRequestModel {
 
     UUID id();
-    String from();
-    String to();
+    String fromUserId();
+    String toUserId();
     ERequestStatus status();
     String sessionTopic();
 }

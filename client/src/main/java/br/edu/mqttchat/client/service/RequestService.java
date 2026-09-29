@@ -19,10 +19,10 @@ import javafx.collections.ObservableList;
 public final class RequestService {
     private final ObservableList<BaseRequestModel> receivedRequests =
         FXCollections.observableArrayList(
-            new ChatRequestModel(UUID.randomUUID(), "Eduardo", "Alice", ERequestStatus.ACCEPTED, "topico/dd/d/d/d"),
-            new ChatRequestModel(UUID.randomUUID(), "Eduardo2", "Alice2", ERequestStatus.PENDING, "topico/dd/d/d/d"),
-            new ChatRequestModel(UUID.randomUUID(), "Eduardo3", "Alice3", ERequestStatus.REJECTED, "topico/dd/d/d/d"),
-            new GroupJoinRequestModel(UUID.randomUUID(), "edu", "ali", "nome grupo", ERequestStatus.PENDING, "topico/g/g/g/g/g/g")
+            new ChatRequestModel(UUID.randomUUID(), "id_eduardo", "id_alice", ERequestStatus.ACCEPTED, "topico/dd/d/d/d"),
+            new ChatRequestModel(UUID.randomUUID(), "id_eduardo_2", "id_alice_2", ERequestStatus.PENDING, "topico/dd/d/d/d"),
+            new ChatRequestModel(UUID.randomUUID(), "id_eduardo_3", "id_alice_3", ERequestStatus.REJECTED, "topico/dd/d/d/d"),
+            new GroupJoinRequestModel(UUID.randomUUID(), "id_edu", "id_ali", "nome grupo", ERequestStatus.PENDING, "topico/g/g/g/g/g/g")
         );
 
     private final ObservableList<BaseRequestModel> sentRequests = FXCollections.observableArrayList();
@@ -63,10 +63,14 @@ public final class RequestService {
      * de controle do usuário (para entrar em um grupo que está no controle dele)
      * 
      * @param requestId id único da requisição
-     * @param requestFrom nome do usuário solicitando a entrada
+     * @param requestFromUserId id do usuário solicitando a entrada
      * @param groupName a qual grupo é direcionada a solicitação de entrada
      */
-    public void computeJoinGroupRequest(UUID requestId, String requestFrom, String groupName) {
+    public void computeJoinGroupRequest(
+        UUID requestId,
+        String requestFromUserId,
+        String groupName
+    ) {
         
         // request de entrada em grupo é o que inicia um registro na lista de solicitações
         // logo, não deve ter um registro existente do mesmo tipo 
@@ -83,7 +87,7 @@ public final class RequestService {
             System.out.println("Iniciando inclusão");
             
             BaseRequestModel requestFound = receivedRequests.stream().filter(item -> {
-                if (!Objects.equals(item.from(), requestFrom)) {
+                if (!Objects.equals(item.fromUserId(), requestFromUserId)) {
                     return false;
                 }
 
@@ -101,7 +105,7 @@ public final class RequestService {
             }).findFirst().orElse(null);
                 
             if (requestFound != null) {
-                System.out.println("RequestService: Solicitação encontrada para [pessoa: "+requestFrom+", grupo: "+groupName+"]. Ignorando...");
+                System.out.println("RequestService: Solicitação encontrada para [id do usuário: "+requestFromUserId+", grupo: "+groupName+"]. Ignorando...");
                 return;
             }
             System.out.println("Inclusão sucesso!");
@@ -109,7 +113,7 @@ public final class RequestService {
             GroupJoinRequestModel newRequest =
                 new GroupJoinRequestModel(
                     requestId, 
-                    requestFrom, 
+                    requestFromUserId,
                     userService.connectedUser().get().id(), 
                     groupName, 
                     ERequestStatus.PENDING, null

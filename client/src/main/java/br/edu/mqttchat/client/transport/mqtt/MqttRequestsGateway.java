@@ -89,7 +89,12 @@ public final class MqttRequestsGateway extends BaseMqttGateway {
     // }
 
     private void handleGroupJoinRequestMessage(GroupJoinRequestPayload payload) {
-        requestService.computeJoinGroupRequest(payload.requestId(), payload.from(), payload.data().groupName());
+        String fromUserId = payload.from();
+        requestService.computeJoinGroupRequest(
+            payload.requestId(),
+            fromUserId,
+            payload.data().groupName()
+        );
     }
 
     // private void handleGroupJoinrejectMessage() {

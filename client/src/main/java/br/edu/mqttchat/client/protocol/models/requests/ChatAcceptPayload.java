@@ -11,13 +11,13 @@ public record ChatAcceptPayload(
 
     public ChatAcceptPayload(
         UUID requestId,
-        String from,
+        String fromUserId,
         String sessionTopic
     ) {
         this(
             EControlMessageType.CHAT_ACCEPT.label,
             requestId,
-            from,
+            fromUserId,
             new ChatAcceptData(sessionTopic)
         );
     }

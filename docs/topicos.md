@@ -75,6 +75,7 @@ Canal exclusivo para interação de controle com clientes especficos, permitindo
 
 
 * **Payload por tipo de requisição:**
+* O campo `from` sempre contém o ID do usuário remetente; nomes de exibição não fazem parte dos payloads de controle.
 * **Solicitação de Conversa 1x1:**
 ```json
 {
@@ -190,5 +191,4 @@ Toda a conversa é feita por um canal estático gerado no momento da criação d
 }
 
 ```
-
 

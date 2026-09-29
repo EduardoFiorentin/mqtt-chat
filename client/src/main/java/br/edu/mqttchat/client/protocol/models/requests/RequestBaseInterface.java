@@ -6,7 +6,7 @@ import java.util.UUID;
 // {
 //   "type": "group_join_request",
 //   "request_id": "6d99e670-14bb-4b80-8659-a9e4ef23bb11",
-//   "from": "alice",
+//   "from": "id_solicitante",
 //   "data": {
 //     "group_name": "redes"
 //   }

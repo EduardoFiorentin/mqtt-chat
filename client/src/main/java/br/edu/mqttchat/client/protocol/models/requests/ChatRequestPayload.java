@@ -9,11 +9,11 @@ public record ChatRequestPayload(
     EmptyData data
 ) implements RequestBaseInterface {
 
-    public ChatRequestPayload(UUID requestId, String from) {
+    public ChatRequestPayload(UUID requestId, String fromUserId) {
         this(
             EControlMessageType.CHAT_REQUEST.label,
             requestId,
-            from,
+            fromUserId,
             new EmptyData()
         );
     }

@@ -159,7 +159,7 @@ public final class MainScreen extends BaseScreen {
     private Node renderRequest(BaseRequestModel request) {
         Label description = switch (request) {
             case ChatRequestModel chat ->
-                new Label("Solicitação de conversa com " + chat.from());
+                new Label("Solicitação de conversa com " + chat.fromUserId());
 
             case GroupJoinRequestModel group ->
                 new Label(
