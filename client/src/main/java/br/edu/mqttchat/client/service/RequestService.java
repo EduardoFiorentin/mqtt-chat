@@ -24,7 +24,7 @@ public final class RequestService {
             new ChatRequestModel(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ERequestStatus.ACCEPTED, "topico/dd/d/d/d"),
             new ChatRequestModel(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ERequestStatus.PENDING, "topico/dd/d/d/d"),
             new ChatRequestModel(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ERequestStatus.REJECTED, "topico/dd/d/d/d"),
-            new GroupJoinRequestModel(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "nome grupo", ERequestStatus.PENDING, "topico/g/g/g/g/g/g")
+            new GroupJoinRequestModel(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ERequestStatus.PENDING, "topico/g/g/g/g/g/g")
         );
 
     private final ObservableList<BaseRequestModel> sentRequests = FXCollections.observableArrayList();
@@ -67,12 +67,12 @@ public final class RequestService {
      * 
      * @param requestId id único da requisição
      * @param requestFromUserId id do usuário solicitando a entrada
-     * @param groupName a qual grupo é direcionada a solicitação de entrada
+     * @param groupId id do grupo para o qual é direcionada a solicitação de entrada
      */
     public void computeJoinGroupRequest(
         UUID requestId,
         UUID requestFromUserId,
-        String groupName
+        UUID groupId
     ) {
         
         // request de entrada em grupo é o que inicia um registro na lista de solicitações
@@ -96,7 +96,7 @@ public final class RequestService {
 
                 // pattern matching com GroupJoinRequestModel 
                 if (item instanceof GroupJoinRequestModel itemGroup) {
-                    return Objects.equals(itemGroup.groupName(), groupName)
+                    return Objects.equals(itemGroup.groupId(), groupId)
                         && (
                             itemGroup.status() == ERequestStatus.PENDING
                             || itemGroup.status() == ERequestStatus.ACCEPTED
@@ -108,7 +108,7 @@ public final class RequestService {
             }).findFirst().orElse(null);
                 
             if (requestFound != null) {
-                System.out.println("RequestService: Solicitação encontrada para [id do usuário: "+requestFromUserId+", grupo: "+groupName+"]. Ignorando...");
+                System.out.println("RequestService: Solicitação encontrada para [id do usuário: "+requestFromUserId+", grupo: "+groupId+"]. Ignorando...");
                 return;
             }
             System.out.println("Inclusão sucesso!");
@@ -118,7 +118,7 @@ public final class RequestService {
                     requestId, 
                     requestFromUserId,
                     userService.connectedUser().get().id(), 
-                    groupName, 
+                    groupId,
                     ERequestStatus.PENDING, null
                 );
         
@@ -129,6 +129,9 @@ public final class RequestService {
     }
 
     public void requestGroupJoin(GroupModel group) {
-        requestPublisher.publishGroupJoinRequest(group);
+        UUID fromUserId = userService.connectedUser()
+            .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"))
+            .id();
+        requestPublisher.publishGroupJoinRequest(fromUserId, group);
     }
 }

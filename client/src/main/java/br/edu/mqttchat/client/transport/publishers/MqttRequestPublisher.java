@@ -22,7 +22,7 @@ public final class MqttRequestPublisher extends BaseMqttTransport {
         GroupJoinRequestPayload payload = new GroupJoinRequestPayload(
             UUID.randomUUID(),
             fromUserId,
-            targetGroup.name()
+            targetGroup.id()
         );
 
         mqtt.publish(

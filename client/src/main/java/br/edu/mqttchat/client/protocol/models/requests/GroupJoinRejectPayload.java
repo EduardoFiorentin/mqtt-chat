@@ -12,13 +12,13 @@ public record GroupJoinRejectPayload(
     public GroupJoinRejectPayload(
         UUID requestId,
         UUID fromUserId,
-        String groupName
+        UUID groupId
     ) {
         this(
             EControlMessageType.GROUP_JOIN_REJECT.label,
             requestId,
             fromUserId,
-            new GroupRequestData(groupName)
+            new GroupRequestData(groupId)
         );
     }
 }

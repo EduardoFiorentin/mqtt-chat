@@ -13,13 +13,13 @@ public record GroupJoinRequestPayload(
     public GroupJoinRequestPayload(
         UUID requestId,
         UUID fromUserId,
-        String groupName
+        UUID groupId
     ) {
         this(
             EControlMessageType.GROUP_JOIN_REQUEST.label,
             requestId,
             fromUserId,
-            new GroupRequestData(groupName)
+            new GroupRequestData(groupId)
         );
     }
 }

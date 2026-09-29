@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 public record GroupModel(
+    UUID id,
     String name,
     UserModel leader,
     List<UserModel> members,

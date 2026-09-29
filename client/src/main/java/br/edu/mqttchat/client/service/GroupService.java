@@ -55,6 +55,7 @@ public final class GroupService {
         }
 
         addGroup(new GroupModel(
+            UUID.randomUUID(),
             normalizedName,
             connectedUser,
             List.of(connectedUser),

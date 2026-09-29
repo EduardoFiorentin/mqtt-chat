@@ -1,6 +1,8 @@
 package br.edu.mqttchat.client.protocol.models.requests;
 
+import java.util.UUID;
+
 public record GroupAcceptData(
-    String groupName,
+    UUID groupId,
     String sessionTopic
 ) {}

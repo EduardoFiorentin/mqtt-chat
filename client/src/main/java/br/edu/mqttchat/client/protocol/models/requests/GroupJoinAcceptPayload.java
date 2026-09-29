@@ -13,14 +13,14 @@ public record GroupJoinAcceptPayload(
     public GroupJoinAcceptPayload(
         UUID requestId,
         UUID fromUserId,
-        String groupName,
+        UUID groupId,
         String sessionTopic
     ) {
         this(
             EControlMessageType.GROUP_JOIN_ACCEPT.label,
             requestId,
             fromUserId,
-            new GroupAcceptData(groupName, sessionTopic)
+            new GroupAcceptData(groupId, sessionTopic)
         );
     }
 }

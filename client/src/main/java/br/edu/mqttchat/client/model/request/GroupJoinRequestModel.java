@@ -6,7 +6,7 @@ public record GroupJoinRequestModel(
     UUID id,
     UUID fromUserId,
     UUID toUserId,
-    String groupName,
+    UUID groupId,
     ERequestStatus status,
     String sessionTopic
 ) 

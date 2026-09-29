@@ -120,7 +120,7 @@ Este, por sua vez, pode aceitar ou rejeitar a entrada.
 {
   "type": "group_join_request",
   "from": "00000000-0000-0000-0000-000000000002",
-  "group_name": "nome_do_grupo"
+  "groupId": "00000000-0000-0000-0000-000000000003"
 }
 
 ```

@@ -4,7 +4,7 @@ USER="admin"
 PASS="admin"
 TOPIC="mqttchat/v1/control/00000000-0000-0000-0000-000000000001"
 # MESSAGE="{\"teste\":\"Ola,_otário5!\"}"
-MESSAGE="{\"type\":\"group_join_request\",\"requestId\":\"6d99e670-14bb-4b80-8659-a9e4ef23bb11\",\"from\":\"00000000-0000-0000-0000-000000000002\",\"data\":{\"groupName\":\"redes\"}}"
+MESSAGE="{\"type\":\"group_join_request\",\"requestId\":\"6d99e670-14bb-4b80-8659-a9e4ef23bb11\",\"from\":\"00000000-0000-0000-0000-000000000002\",\"data\":{\"groupId\":\"00000000-0000-0000-0000-000000000003\"}}"
 
 
 # Publicar mensagem 

@@ -164,7 +164,7 @@ public final class MainScreen extends BaseScreen {
 
             case GroupJoinRequestModel group ->
                 new Label(
-                    "Solicitação para entrar no grupo " + group.groupName()
+                    "Solicitação para entrar no grupo " + group.groupId()   // TODO Buscar e apresentar o nome ao invés do id
                 );
         };
 

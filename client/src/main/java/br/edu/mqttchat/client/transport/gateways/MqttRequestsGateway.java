@@ -97,7 +97,7 @@ public final class MqttRequestsGateway extends BaseMqttTransport {
         requestService.computeJoinGroupRequest(
             payload.requestId(),
             fromUserId,
-            payload.data().groupName()
+            payload.data().groupId()
         );
     }
 
