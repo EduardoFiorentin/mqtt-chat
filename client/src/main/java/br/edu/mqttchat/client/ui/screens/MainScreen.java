@@ -2,6 +2,7 @@ package br.edu.mqttchat.client.ui.screens;
 
 import java.util.List;
 
+import br.edu.mqttchat.client.model.GroupModel;
 import br.edu.mqttchat.client.model.request.BaseRequestModel;
 import br.edu.mqttchat.client.model.request.ChatRequestModel;
 import br.edu.mqttchat.client.model.request.GroupJoinRequestModel;
@@ -15,7 +16,6 @@ import br.edu.mqttchat.client.ui.navigation.SecondaryMenuOption;
 import br.edu.mqttchat.client.ui.panels.ChatPanel;
 import br.edu.mqttchat.client.ui.panels.Panel;
 import br.edu.mqttchat.client.ui.panels.UsersPanel;
-import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -27,6 +27,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.collections.FXCollections;
 
 /**
  * Exibe a tela principal da aplicação.
@@ -220,7 +221,49 @@ public final class MainScreen extends BaseScreen {
      * @return nó JavaFX com a lista de grupos
      */
     private Node renderGroups() {
-        return renderListSection("Todos os grupos", groupService.groups(), "Nenhum grupo criado.");
+        Label title = new Label("Todos os grupos");
+        ListView<GroupModel> list = new ListView<>(groupService.groups());
+        list.setPlaceholder(new Label("Nenhum grupo criado."));
+        list.setCellFactory(view -> new ListCell<>() {
+            @Override
+            protected void updateItem(GroupModel group, boolean empty) {
+                super.updateItem(group, empty);
+                setText(null);
+
+                if (empty || group == null) {
+                    setGraphic(null);
+                    return;
+                }
+
+                boolean currentUserIsMember = groupService.currentUserIsMember(group);
+                Label name = new Label(group.name());
+                HBox content = new HBox(12, name);
+                content.setAlignment(Pos.CENTER_LEFT);
+                content.setMaxWidth(Double.MAX_VALUE);
+                HBox.setHgrow(name, Priority.ALWAYS);
+                content.setStyle(
+                    "-fx-background-color: "
+                        + (currentUserIsMember ? "#dff0d8" : "#fff3cd")
+                        + "; -fx-padding: 10;"
+                );
+
+                if (!currentUserIsMember) {
+                    Button requestJoin = new Button("Solicitar entrada");
+                    requestJoin.setOnAction(event -> {
+                        requestsService.requestGroupJoin(group);
+                        requestJoin.setText("Solicitação enviada");
+                        requestJoin.setDisable(true);
+                    });
+                    content.getChildren().add(requestJoin);
+                }
+
+                setGraphic(content);
+            }
+        });
+
+        VBox content = new VBox(12, title, list);
+        VBox.setVgrow(list, Priority.ALWAYS);
+        return content;
     }
 
     /**

@@ -1,4 +1,4 @@
-package br.edu.mqttchat.client.transport.mqtt;
+package br.edu.mqttchat.client.transport;
 
 import java.util.Objects;
 
@@ -7,11 +7,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /** Funcionalidades compartilhadas pelos gateways específicos do domínio. */
-abstract class BaseMqttGateway {
+public abstract class BaseMqttTransport {
     protected final MqttGateway mqtt;
     private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
 
-    protected BaseMqttGateway(MqttGateway mqtt) {
+    protected BaseMqttTransport(MqttGateway mqtt) {
         this.mqtt = Objects.requireNonNull(mqtt, "mqtt não pode ser nulo");
     }
 

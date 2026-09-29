@@ -1,4 +1,4 @@
-package br.edu.mqttchat.client.transport.mqtt;
+package br.edu.mqttchat.client.transport.gateways;
 
 import java.util.List;
 import java.util.Objects;
@@ -8,9 +8,11 @@ import br.edu.mqttchat.client.model.UserModel;
 import br.edu.mqttchat.client.protocol.models.PresenceNotificationPayload;
 import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import br.edu.mqttchat.client.service.UserService;
+import br.edu.mqttchat.client.transport.BaseMqttTransport;
+import br.edu.mqttchat.client.transport.MqttGateway;
 
 /** Gateway MQTT com operações e inscrições específicas de usuários. */
-public final class MqttUsersGateway extends BaseMqttGateway {
+public final class MqttUsersGateway extends BaseMqttTransport {
     private final UserService userService;
 
     public MqttUsersGateway(MqttGateway mqtt, UserService userService) {

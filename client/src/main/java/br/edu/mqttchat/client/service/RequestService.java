@@ -3,10 +3,12 @@ package br.edu.mqttchat.client.service;
 import java.util.Objects;
 import java.util.UUID;
 
+import br.edu.mqttchat.client.model.GroupModel;
 import br.edu.mqttchat.client.model.request.BaseRequestModel;
 import br.edu.mqttchat.client.model.request.ChatRequestModel;
 import br.edu.mqttchat.client.model.request.ERequestStatus;
 import br.edu.mqttchat.client.model.request.GroupJoinRequestModel;
+import br.edu.mqttchat.client.transport.publishers.MqttRequestPublisher;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -30,10 +32,11 @@ public final class RequestService {
     private final ObservableList<BaseRequestModel> readOnlySentRequests = FXCollections.unmodifiableObservableList(sentRequests);
 
     private final UserService userService;
-
+    private final MqttRequestPublisher requestPublisher;
     
-    public RequestService(UserService userService) {
+    public RequestService(UserService userService, MqttRequestPublisher requestPublisher)  {
         this.userService = userService;
+        this.requestPublisher = requestPublisher;
     }
 
 
@@ -123,5 +126,9 @@ public final class RequestService {
 
         });
 
+    }
+
+    public void requestGroupJoin(GroupModel group) {
+        requestPublisher.publishGroupJoinRequest(group);
     }
 }

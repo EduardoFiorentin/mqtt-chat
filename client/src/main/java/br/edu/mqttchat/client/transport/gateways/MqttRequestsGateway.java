@@ -1,4 +1,4 @@
-package br.edu.mqttchat.client.transport.mqtt;
+package br.edu.mqttchat.client.transport.gateways;
 
 import java.util.UUID;
 
@@ -9,8 +9,10 @@ import br.edu.mqttchat.client.protocol.models.requests.GroupJoinRequestPayload;
 import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import br.edu.mqttchat.client.service.RequestService;
 import br.edu.mqttchat.client.service.UserService;
+import br.edu.mqttchat.client.transport.BaseMqttTransport;
+import br.edu.mqttchat.client.transport.MqttGateway;
 
-public final class MqttRequestsGateway extends BaseMqttGateway {
+public final class MqttRequestsGateway extends BaseMqttTransport {
     
     private final UserService userService;
     private final RequestService requestService;

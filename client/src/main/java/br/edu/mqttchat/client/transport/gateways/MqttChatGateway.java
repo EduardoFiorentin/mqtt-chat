@@ -1,4 +1,4 @@
-package br.edu.mqttchat.client.transport.mqtt;
+package br.edu.mqttchat.client.transport.gateways;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -7,11 +7,13 @@ import java.util.UUID;
 import br.edu.mqttchat.client.protocol.models.ChatMessagePayload;
 import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import br.edu.mqttchat.client.service.ChatService;
+import br.edu.mqttchat.client.transport.BaseMqttTransport;
+import br.edu.mqttchat.client.transport.MqttGateway;
 
 /**
  * Cuida da inscrição, envio e recebimento de mensagens provenientes de chats pessoais (1x1)
  */
-public final class MqttChatGateway extends BaseMqttGateway {
+public final class MqttChatGateway extends BaseMqttTransport {
     private final ChatService chatService;
 
     public MqttChatGateway(MqttGateway mqtt, ChatService chatService) {

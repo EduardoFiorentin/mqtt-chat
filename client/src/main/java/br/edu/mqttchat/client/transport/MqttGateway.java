@@ -1,4 +1,4 @@
-package br.edu.mqttchat.client.transport.mqtt;
+package br.edu.mqttchat.client.transport;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
@@ -12,8 +12,6 @@ import org.eclipse.paho.mqttv5.client.MqttDisconnectResponse;
 import org.eclipse.paho.mqttv5.common.MqttException;
 import org.eclipse.paho.mqttv5.common.MqttMessage;
 import org.eclipse.paho.mqttv5.common.packet.MqttProperties;
-
-import br.edu.mqttchat.client.transport.MessageDispatcher;
 
 /** Acesso direto ao transporte MQTT da aplicação. */
 public final class MqttGateway {

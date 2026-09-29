@@ -10,4 +10,7 @@ public record GroupModel(
     UUID conversationId
 ) {
 
+    public GroupModel {
+        members = List.copyOf(members);
+    }
 }

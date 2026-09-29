@@ -42,6 +42,7 @@ public final class MqttChatClientApp extends Application {
             app.userService(),
             app.requestsService(),
             app.groupService()
+            // app::requestGroupJoin
         );
         navigator.showUserSelection(() -> {
             app.runAfterUserLogin();

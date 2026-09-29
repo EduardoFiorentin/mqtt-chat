@@ -7,11 +7,12 @@ import br.edu.mqttchat.client.service.GroupService;
 import br.edu.mqttchat.client.service.RequestService;
 import br.edu.mqttchat.client.service.UserService;
 import br.edu.mqttchat.client.transport.MessageDispatcher;
-import br.edu.mqttchat.client.transport.mqtt.MqttChatGateway;
-import br.edu.mqttchat.client.transport.mqtt.MqttGateway;
-import br.edu.mqttchat.client.transport.mqtt.MqttGroupsGateway;
-import br.edu.mqttchat.client.transport.mqtt.MqttRequestsGateway;
-import br.edu.mqttchat.client.transport.mqtt.MqttUsersGateway;
+import br.edu.mqttchat.client.transport.MqttGateway;
+import br.edu.mqttchat.client.transport.gateways.MqttChatGateway;
+import br.edu.mqttchat.client.transport.gateways.MqttGroupsGateway;
+import br.edu.mqttchat.client.transport.gateways.MqttRequestsGateway;
+import br.edu.mqttchat.client.transport.gateways.MqttUsersGateway;
+import br.edu.mqttchat.client.transport.publishers.MqttRequestPublisher;
 
 /** Ponto de composição da aplicação. */
 public final class App {
@@ -19,7 +20,11 @@ public final class App {
     private final UserService userService;
     private final RequestService requestService;
     private final GroupService groupService;
+    
+    private final MqttRequestPublisher requestPublisher;
+
     private final MessageDispatcher dispatcher;
+    
     private final MqttGateway transport;
     private final MqttUsersGateway usersMqtt;
     private final MqttChatGateway chatMqtt;
@@ -27,17 +32,21 @@ public final class App {
     private final MqttRequestsGateway requestsMqtt;
 
     public App() {
-        chatService = new ChatService();
-        userService = new UserService();
-        requestService = new RequestService(userService);
-        groupService = new GroupService();
-
         dispatcher = new MessageDispatcher();
         transport = new MqttGateway(dispatcher);
+        
+        requestPublisher = new MqttRequestPublisher(transport);
+        
+        chatService = new ChatService();
+        userService = new UserService();
+        groupService = new GroupService(userService);
+        requestService = new RequestService(userService, requestPublisher);
+        
         chatMqtt = new MqttChatGateway(transport, chatService);
         usersMqtt = new MqttUsersGateway(transport, userService);
         groupsMqtt = new MqttGroupsGateway(transport);
         requestsMqtt = new MqttRequestsGateway(transport, userService, requestService);
+        
     }
 
     private void configureDispatcher() {
@@ -96,4 +105,8 @@ public final class App {
     public GroupService groupService() {
         return groupService;
     }
+
+    // public void requestGroupJoin(GroupModel group) {
+    //     requestsMqtt.requestGroupJoin(group);
+    // }
 }

@@ -71,7 +71,12 @@ public final class SceneNavigator {
      * @see MainScreen
      */
     public void showMain() {
-        setScreen(new MainScreen(chatService, userService, requestsService, groupService).view());
+        setScreen(new MainScreen(
+            chatService,
+            userService,
+            requestsService,
+            groupService
+        ).view());
     }
 
     /**
