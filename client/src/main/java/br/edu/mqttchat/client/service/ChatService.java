@@ -1,14 +1,14 @@
 package br.edu.mqttchat.client.service;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import br.edu.mqttchat.client.model.ConversationModel;
 import br.edu.mqttchat.client.model.MessageModel;
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 
 /**
  * Mantém o estado e as operações das conversas do cliente.
@@ -21,11 +21,11 @@ import javafx.application.Platform;
  * @since 0.1.0
  */
 public final class ChatService {
-    private final List<ConversationModel> conversations = new ArrayList<>(List.of(
-        new ConversationModel("Joao"),
-        new ConversationModel("Maria"),
-        new ConversationModel("Grupo MQTT")
-    ));
+    private final ObservableList<ConversationModel> conversations = FXCollections.observableArrayList(
+        // new ConversationModel("Joao"),
+        // new ConversationModel("Maria"),
+        // new ConversationModel("Grupo MQTT")
+    );
 
     
 
@@ -53,8 +53,27 @@ public final class ChatService {
      *
      * @return visão não modificável das conversas conhecidas
      */
-    public List<ConversationModel> conversations() {
-        return Collections.unmodifiableList(conversations);
+    public ObservableList<ConversationModel> conversations() {
+        return FXCollections.unmodifiableObservableList(conversations);
+    }
+
+    /** Adiciona a conversa criada para o tópico de sessão informado. */
+    public void addConversation(String conversationTopic) {
+        final String topic = Objects.requireNonNull(conversationTopic, "conversationTopic não pode ser nulo");
+        Platform.runLater(() -> {
+            boolean alreadyExists = conversations.stream()
+                .anyMatch(conversation -> conversation.name().equals(topic));
+            if (!alreadyExists) {
+                conversations.add(new ConversationModel(topic));
+            }
+        });
+    }
+
+    /** Cria uma conversa local e retorna seu tópico de sessão único. */
+    public String createConversation() {
+        String conversationTopic = UUID.randomUUID().toString();
+        addConversation(conversationTopic);
+        return conversationTopic;
     }
 
     /**

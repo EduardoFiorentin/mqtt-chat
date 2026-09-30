@@ -68,7 +68,7 @@ public final class ChatPanel implements Panel {
         this.service = service;
 
         // observableArrayList cria uma lista que emite eventos quando algo é alterado
-        this.conversationList = new ListView<>(FXCollections.observableArrayList(service.conversations()));
+        this.conversationList = new ListView<>(service.conversations());
 
         configureConversationList();
         configureMessageList();

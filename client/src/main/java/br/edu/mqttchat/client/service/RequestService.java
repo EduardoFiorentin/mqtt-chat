@@ -33,10 +33,16 @@ public final class RequestService {
     private final ObservableList<BaseRequestModel> readOnlySentRequests = FXCollections.unmodifiableObservableList(sentRequests);
 
     private final UserService userService;
+    private final ChatService chatService;
     private final MqttRequestPublisher requestPublisher;
     
-    public RequestService(UserService userService, MqttRequestPublisher requestPublisher)  {
+    public RequestService(
+        UserService userService,
+        ChatService chatService,
+        MqttRequestPublisher requestPublisher
+    )  {
         this.userService = userService;
+        this.chatService = chatService;
         this.requestPublisher = requestPublisher;
     }
 
@@ -170,7 +176,18 @@ public final class RequestService {
     */
     public void sendConversationRequest(UserModel sendRequestTo) {
         System.out.println("Enviando request para "+sendRequestTo.name());
-        requestPublisher.publishConversationRequest(sendRequestTo.id(), userService.connectedUser().get().id());
+        UUID fromUserId = userService.connectedUser()
+            .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"))
+            .id();
+        UUID requestId = requestPublisher.publishConversationRequest(sendRequestTo.id(), fromUserId);
+        ChatRequestModel request = new ChatRequestModel(
+            requestId,
+            fromUserId,
+            sendRequestTo.id(),
+            ERequestStatus.PENDING,
+            null
+        );
+        Platform.runLater(() -> sentRequests.add(request));
     }
     /**
      * Aceita uma solicitação de inicio de conversa
@@ -182,6 +199,28 @@ public final class RequestService {
         // Criar tópico de conversa 
 
         // Chamar publicação da confirmação
+        ChatRequestModel request = findPendingReceivedChatRequest(requestId);
+        if (request == null) {
+            return;
+        }
+
+        UUID connectedUserId = userService.connectedUser()
+            .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"))
+            .id();
+        String conversationTopic = chatService.createConversation();
+        requestPublisher.publishConversationAccept(
+            request.id(),
+            connectedUserId,
+            request.fromUserId(),
+            conversationTopic
+        );
+        receivedRequests.set(receivedRequests.indexOf(request), new ChatRequestModel(
+            request.id(),
+            request.fromUserId(),
+            request.toUserId(),
+            ERequestStatus.ACCEPTED,
+            conversationTopic
+        ));
     }
 
     /**
@@ -190,6 +229,37 @@ public final class RequestService {
     public void sendConversationReject(UUID requestId) {
         // TODO Chamar a partir do botão de rejeição presente nas solicitações
         // quando for uma solicitação de conversa
+        ChatRequestModel request = findPendingReceivedChatRequest(requestId);
+        if (request == null) {
+            return;
+        }
+
+        UUID connectedUserId = userService.connectedUser()
+            .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"))
+            .id();
+        requestPublisher.publishConversationReject(
+            request.id(),
+            connectedUserId,
+            request.fromUserId()
+        );
+        receivedRequests.set(receivedRequests.indexOf(request), new ChatRequestModel(
+            request.id(),
+            request.fromUserId(),
+            request.toUserId(),
+            ERequestStatus.REJECTED,
+            null
+        ));
+    }
+
+    private ChatRequestModel findPendingReceivedChatRequest(UUID requestId) {
+        for (BaseRequestModel request : receivedRequests) {
+            if (request instanceof ChatRequestModel chat
+                && chat.id().equals(requestId)
+                && chat.status() == ERequestStatus.PENDING) {
+                return chat;
+            }
+        }
+        return null;
     }
 
 
@@ -252,8 +322,26 @@ public final class RequestService {
      * @param conversationTopic Tópico criado pelo aceitante onde ocorrerá a conversa
      */
     public void handleChatRequestAccept(UUID requestId, String conversationTopic) {
-        // Deve atualizar a lista de conversações para passar a conter esta conversa
+        // Deve atualizar a lista de conversações para passar a conter esta conversa 
+        //  Chama chatService para isso - ele incluirá a conversa na lista e criará o tópico de conversação 
+        //  método de criação já retorna o tópico criado para a conversa
         // Deve atualizar a solicitação para o estado "aceito"
+        Platform.runLater(() -> {
+            for (int index = 0; index < sentRequests.size(); index++) {
+                BaseRequestModel request = sentRequests.get(index);
+                if (request instanceof ChatRequestModel chat && chat.id().equals(requestId)) {
+                    sentRequests.set(index, new ChatRequestModel(
+                        chat.id(),
+                        chat.fromUserId(),
+                        chat.toUserId(),
+                        ERequestStatus.ACCEPTED,
+                        conversationTopic
+                    ));
+                    chatService.addConversation(conversationTopic);
+                    return;
+                }
+            }
+        });
     }
     
     /**
@@ -263,7 +351,21 @@ public final class RequestService {
      */
     public void handleChatRequestReject(UUID requestId) {
         // Deve atualizar a solicitação para o estado "rejeitado"
-
+        Platform.runLater(() -> {
+            for (int index = 0; index < sentRequests.size(); index++) {
+                BaseRequestModel request = sentRequests.get(index);
+                if (request instanceof ChatRequestModel chat && chat.id().equals(requestId)) {
+                    sentRequests.set(index, new ChatRequestModel(
+                        chat.id(),
+                        chat.fromUserId(),
+                        chat.toUserId(),
+                        ERequestStatus.REJECTED,
+                        chat.sessionTopic()
+                    ));
+                    return;
+                }
+            }
+        });
     }
 
 }

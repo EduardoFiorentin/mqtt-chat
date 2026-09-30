@@ -3,6 +3,7 @@ package br.edu.mqttchat.client.transport.publishers;
 import java.util.UUID;
 
 import br.edu.mqttchat.client.protocol.models.requests.ChatAcceptPayload;
+import br.edu.mqttchat.client.protocol.models.requests.ChatRejectPayload;
 import br.edu.mqttchat.client.protocol.models.requests.ChatRequestPayload;
 import br.edu.mqttchat.client.protocol.models.requests.GroupJoinAcceptPayload;
 import br.edu.mqttchat.client.protocol.models.requests.GroupJoinRequestPayload;
@@ -56,17 +57,30 @@ public final class MqttRequestPublisher extends BaseMqttTransport {
 
     // métodos relacionados a mensagens 1x1 -------------------------------------------------------
 
-    public void publishConversationRequest(UUID sendRequestToUserId, UUID fromUserId) {
-        ChatRequestPayload payload = new ChatRequestPayload(UUID.randomUUID(), fromUserId);
+    public UUID publishConversationRequest(UUID sendRequestToUserId, UUID fromUserId) {
+        UUID requestId = UUID.randomUUID();
+        ChatRequestPayload payload = new ChatRequestPayload(requestId, fromUserId);
         mqtt.publish(
             MqttTopic.CONTROL_USER.get(sendRequestToUserId), 
             serialize(payload), 
             1
         );
+        return requestId;
     }
 
-    public void publishConversationAccept() {
-        // new ChatAcceptPayload()
+    public void publishConversationAccept(
+        UUID requestId,
+        UUID fromUserId,
+        UUID toUserId,
+        String conversationTopic
+    ) {
+        ChatAcceptPayload payload = new ChatAcceptPayload(requestId, fromUserId, conversationTopic);
+        mqtt.publish(MqttTopic.CONTROL_USER.get(toUserId), serialize(payload), 1);
+    }
+
+    public void publishConversationReject(UUID requestId, UUID fromUserId, UUID toUserId) {
+        ChatRejectPayload payload = new ChatRejectPayload(requestId, fromUserId);
+        mqtt.publish(MqttTopic.CONTROL_USER.get(toUserId), serialize(payload), 1);
     }
 
 }
