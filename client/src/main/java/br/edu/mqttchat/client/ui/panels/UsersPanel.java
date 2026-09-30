@@ -2,9 +2,11 @@ package br.edu.mqttchat.client.ui.panels;
 
 
 import br.edu.mqttchat.client.model.UserModel;
+import br.edu.mqttchat.client.service.RequestService;
 import br.edu.mqttchat.client.service.UserService;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -28,18 +30,20 @@ public final class UsersPanel implements Panel {
     private final ListView<UserModel> usersView;
     private final Node view;
     private final UserService userService;
+    private final RequestService requestService;
 
     /**
      * Cria o painel com os usuários fornecidos pelo serviço.
      *
      * @param service serviço que fornece os usuários conhecidos
      */
-    public UsersPanel(UserService service) {
+    public UsersPanel(UserService service, RequestService requestService) {
         final Label title = new Label("Usuários");
         this.usersView = new ListView<>(service.users());
-        configureUsersView();
 
         userService = service;
+        this.requestService = requestService;
+        configureUsersView();
 
         final VBox content = new VBox(12, title, usersView);
         VBox.setVgrow(usersView, Priority.ALWAYS);
@@ -70,7 +74,9 @@ public final class UsersPanel implements Panel {
                 final Circle indicator = new Circle(5, online ? Color.SEAGREEN : Color.GRAY);
                 final Label name = new Label(user.name());
                 final Label status = new Label(online ? "Online" : "Offline");
-                final HBox content = new HBox(8, indicator, name, status);
+                final Button requestConversation = new Button("Solicitar conversa");
+                requestConversation.setOnAction(event -> requestService.sendConversationRequest(user));
+                final HBox content = new HBox(8, indicator, name, status, requestConversation);
                 content.setAlignment(Pos.CENTER_LEFT);
                 setGraphic(content);
             }

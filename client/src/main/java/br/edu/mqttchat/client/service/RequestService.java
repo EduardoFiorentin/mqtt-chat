@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 import br.edu.mqttchat.client.model.GroupModel;
+import br.edu.mqttchat.client.model.UserModel;
 import br.edu.mqttchat.client.model.request.BaseRequestModel;
 import br.edu.mqttchat.client.model.request.ChatRequestModel;
 import br.edu.mqttchat.client.model.request.ERequestStatus;
@@ -129,6 +130,8 @@ public final class RequestService {
     }
 
 
+    // Requests relacionados a grupos -------------------------------------------------------------
+
     /**
      * Publica solicitação para entrada em um grupo
      * Válido apenas se o cliente conectado no momento não participa do grupo
@@ -158,4 +161,109 @@ public final class RequestService {
     public void sendGroupJoinReject(GroupModel group) {
         // TODO Implementar
     }
+
+
+    // Requests relacionados a mensageria 1x1 -----------------------------------------------
+
+    /**
+     * Envia uma solicitação de início de conversa a uma pessoa existente no sistema
+    */
+    public void sendConversationRequest(UserModel sendRequestTo) {
+        System.out.println("Enviando request para "+sendRequestTo.name());
+        requestPublisher.publishConversationRequest(sendRequestTo.id(), userService.connectedUser().get().id());
+    }
+    /**
+     * Aceita uma solicitação de inicio de conversa
+    */
+    public void sendConversationAccept(UUID requestId) {
+        // TODO Chamar a partir do botão de aceitação presente nas solicitações
+        // quando for uma solicitação de conversa
+
+        // Criar tópico de conversa 
+
+        // Chamar publicação da confirmação
+    }
+
+    /**
+     * Rejeita uma solicitação de início de conversa
+    */
+    public void sendConversationReject(UUID requestId) {
+        // TODO Chamar a partir do botão de rejeição presente nas solicitações
+        // quando for uma solicitação de conversa
+    }
+
+
+
+    public void handleChatRequest(UUID requestId, UUID fromUserId) {
+        // inclui na lista de requests recebidos
+        
+        // tenta encontrar um request da mesma pessoa que tenha o mesmo objetivo
+        // e que ainda esteja pendente
+        Platform.runLater(() -> {
+            BaseRequestModel requestFound = receivedRequests.stream().filter(item -> {
+                // Se não veio do mesmo usuário - passa reto
+                if (!Objects.equals(item.fromUserId(), fromUserId)) {
+                    return false;
+                }   
+
+                // se veio do mesmo usuário, confere tipo, e se é pendente ou aceita
+                // pendente ou aceita - não tem necessidade de computar nova requisição
+                if (item instanceof ChatRequestModel request) {
+                    return Objects.equals(request.id(), requestId)
+                        && (
+                            request.status() == ERequestStatus.PENDING
+                            || request.status() == ERequestStatus.ACCEPTED
+                        );
+                }
+                return false;
+
+            }).findFirst().orElse(null);
+
+
+            if (requestFound != null) {
+                System.out.println(String.format("[RequestService] Solicitação de conversa de usuário %s duplicada (já aceita ou pendente). Ignorando", requestId));
+                return;
+            }
+
+            // public record ChatRequestModel(
+            //     UUID id,
+            //     UUID fromUserId,
+            //     UUID toUserId,
+            //     ERequestStatus status,
+            //     String sessionTopic
+            // ) 
+
+            ChatRequestModel chatReqModel = new ChatRequestModel(
+                requestId,
+                fromUserId,
+                userService.connectedUser().get().id(),
+                ERequestStatus.PENDING,
+                null
+            );  
+
+            receivedRequests.add(chatReqModel);
+        });
+    }
+
+    /**
+     * Ponto de entrada para receber uma confirmação relativa a uma solicitação de
+     * conversa enviada a outra pessoa. 
+     * @param requestId Id da requisição que foi aceita
+     * @param conversationTopic Tópico criado pelo aceitante onde ocorrerá a conversa
+     */
+    public void handleChatRequestAccept(UUID requestId, String conversationTopic) {
+        // Deve atualizar a lista de conversações para passar a conter esta conversa
+        // Deve atualizar a solicitação para o estado "aceito"
+    }
+    
+    /**
+     * Ponto de entrada para receber a rejeição de uma solicitação de conversa
+     * 
+     * @param requestId Id da requisição que foi rejeitada
+     */
+    public void handleChatRequestReject(UUID requestId) {
+        // Deve atualizar a solicitação para o estado "rejeitado"
+
+    }
+
 }

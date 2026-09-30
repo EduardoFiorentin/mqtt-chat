@@ -66,7 +66,7 @@ public final class MainScreen extends BaseScreen {
         this.requestsService = requestsService;
         this.groupService = groupService;
         this.chatPanel = new ChatPanel(chatService);
-        this.usersPanel = new UsersPanel(userService);
+        this.usersPanel = new UsersPanel(userService, requestsService);
     }
 
     /**
@@ -176,7 +176,18 @@ public final class MainScreen extends BaseScreen {
             }
         );
 
-        return new VBox(4, description, status);
+        VBox content = new VBox(4, description, status);
+        if (request instanceof ChatRequestModel chat) {
+            Button accept = new Button("Aceitar");
+            accept.setOnAction(event -> requestsService.sendConversationAccept(chat.id()));
+
+            Button reject = new Button("Rejeitar");
+            reject.setOnAction(event -> requestsService.sendConversationReject(chat.id()));
+
+            content.getChildren().add(new HBox(8, accept, reject));
+        }
+
+        return content;
     }
 
     /**
