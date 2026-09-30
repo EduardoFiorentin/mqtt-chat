@@ -2,6 +2,7 @@ package br.edu.mqttchat.client.transport.publishers;
 
 import java.util.UUID;
 
+import br.edu.mqttchat.client.protocol.models.requests.GroupJoinAcceptPayload;
 import br.edu.mqttchat.client.protocol.models.requests.GroupJoinRequestPayload;
 import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import br.edu.mqttchat.client.transport.BaseMqttTransport;
@@ -28,5 +29,23 @@ public final class MqttRequestPublisher extends BaseMqttTransport {
             serialize(payload),
             1
         );
+    }
+
+    public void publishGroupJoinAccept(UUID toUserId, UUID fromUserId, UUID groupId, String groupConversationTopic) {
+        GroupJoinAcceptPayload acceptPayload = new GroupJoinAcceptPayload(
+            UUID.randomUUID(), 
+            fromUserId, 
+            groupId, 
+            groupConversationTopic
+        );
+        mqtt.publish(
+            MqttTopic.CONTROL_USER.get(toUserId),
+            serialize(acceptPayload),
+            1
+        );
+    }
+
+    public void publishGroupJoinReject() {
+        // TODO Implementar
     }
 }

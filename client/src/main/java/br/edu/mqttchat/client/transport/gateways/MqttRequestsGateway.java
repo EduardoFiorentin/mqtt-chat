@@ -94,7 +94,7 @@ public final class MqttRequestsGateway extends BaseMqttTransport {
 
     private void handleGroupJoinRequestMessage(GroupJoinRequestPayload payload) {
         UUID fromUserId = payload.from();
-        requestService.computeJoinGroupRequest(
+        requestService.handleJoinGroupRequest(
             payload.requestId(),
             fromUserId,
             payload.data().groupId()

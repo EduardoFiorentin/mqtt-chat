@@ -69,7 +69,7 @@ public final class RequestService {
      * @param requestFromUserId id do usuário solicitando a entrada
      * @param groupId id do grupo para o qual é direcionada a solicitação de entrada
      */
-    public void computeJoinGroupRequest(
+    public void handleJoinGroupRequest(
         UUID requestId,
         UUID requestFromUserId,
         UUID groupId
@@ -128,10 +128,34 @@ public final class RequestService {
 
     }
 
-    public void requestGroupJoin(GroupModel group) {
+
+    /**
+     * Publica solicitação para entrada em um grupo
+     * Válido apenas se o cliente conectado no momento não participa do grupo
+     */
+    public void sendRequestGroupJoin(GroupModel group) {
         UUID fromUserId = userService.connectedUser()
             .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"))
             .id();
         requestPublisher.publishGroupJoinRequest(fromUserId, group.leader().id(), group.id());
+    }
+
+    /**
+     * Aceita uma solicitação de entrada em um grupo
+     * Usado para aceitar solicitações externas de usuários de entrar em um grupo gerenciado pelo
+     * usuário conectado atualmente
+     */
+    public void sendGroupJoinAccept(GroupModel group) {
+        // TODO Implementar
+    }
+
+
+    /**
+     * Rejeita uma solicitação de entrada em um grupo
+     * Usado para rejeitar solicitações externas de usuários de entrar em um grupo gerenciado pelo
+     * usuário conectado atualmente
+     */
+    public void sendGroupJoinReject(GroupModel group) {
+        // TODO Implementar
     }
 }

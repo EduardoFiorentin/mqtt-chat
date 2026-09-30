@@ -27,6 +27,8 @@ public abstract class BaseMqttTransport {
         try {
             return objectMapper.readValue(payload, type);
         } catch (JsonProcessingException exception) {
+            System.out.println("payload: "+payload);
+            System.out.println(exception.toString());
             throw new IllegalArgumentException("Não foi possível desserializar o payload MQTT", exception);
         }
     }

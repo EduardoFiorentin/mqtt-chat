@@ -250,7 +250,7 @@ public final class MainScreen extends BaseScreen {
                 if (!currentUserIsMember) {
                     Button requestJoin = new Button("Solicitar entrada");
                     requestJoin.setOnAction(event -> {
-                        requestsService.requestGroupJoin(group);
+                        requestsService.sendRequestGroupJoin(group);
                         requestJoin.setText("Solicitação enviada");
                         requestJoin.setDisable(true);
                     });
@@ -284,7 +284,7 @@ public final class MainScreen extends BaseScreen {
         Button create = new Button("Criar");
         create.setOnAction(event -> {
             String name = groupName.getText().trim();
-            if (groupService.addGroup(name)) {
+            if (groupService.createGroup(name)) {
                 groupName.clear();
                 status.setText("Grupo criado: " + name);
                 return;

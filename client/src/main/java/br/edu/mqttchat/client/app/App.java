@@ -12,6 +12,7 @@ import br.edu.mqttchat.client.transport.gateways.MqttChatGateway;
 import br.edu.mqttchat.client.transport.gateways.MqttGroupsGateway;
 import br.edu.mqttchat.client.transport.gateways.MqttRequestsGateway;
 import br.edu.mqttchat.client.transport.gateways.MqttUsersGateway;
+import br.edu.mqttchat.client.transport.publishers.MqttGroupsPublisher;
 import br.edu.mqttchat.client.transport.publishers.MqttRequestPublisher;
 
 /** Ponto de composição da aplicação. */
@@ -30,27 +31,30 @@ public final class App {
     private final MqttChatGateway chatMqtt;
     private final MqttGroupsGateway groupsMqtt;
     private final MqttRequestsGateway requestsMqtt;
+    private final MqttGroupsPublisher groupsPublisher;
 
     public App() {
         dispatcher = new MessageDispatcher();
         transport = new MqttGateway(dispatcher);
         
         requestPublisher = new MqttRequestPublisher(transport);
-        
+        groupsPublisher = new MqttGroupsPublisher(transport);
+
         chatService = new ChatService();
         userService = new UserService();
-        groupService = new GroupService(userService);
+        groupService = new GroupService(userService, groupsPublisher);
         requestService = new RequestService(userService, requestPublisher);
         
         chatMqtt = new MqttChatGateway(transport, chatService);
         usersMqtt = new MqttUsersGateway(transport, userService);
-        groupsMqtt = new MqttGroupsGateway(transport);
+        groupsMqtt = new MqttGroupsGateway(transport, groupService);
         requestsMqtt = new MqttRequestsGateway(transport, userService, requestService);
         
     }
 
     private void configureDispatcher() {
         dispatcher.register(MqttTopic.CONTROL_USERS.get(), usersMqtt::handleIncomingMessage);
+        dispatcher.register(MqttTopic.CONTROL_GROUPS.get(), groupsMqtt::handleIncomingMessage);
         dispatcher.register(MqttTopic.CHAT_PERSONAL.get(), chatMqtt::handleIncomingMessage);
         dispatcher.register(MqttTopic.CHAT_GROUP.get(), groupsMqtt::handleIncomingMessage);
         dispatcher.register(MqttTopic.CONTROL_USER.get(), requestsMqtt::handleIncomingMessage);
@@ -69,6 +73,7 @@ public final class App {
         usersMqtt.subscribeForListenAllKnownUsersPresence();
         usersMqtt.publishUserPresence(user.id(), true);
         requestsMqtt.subscribeRequestsTopic();
+        groupsMqtt.subscribeGroupsControllTopic();
     }
 
     public void runAfterUserLogin() {
