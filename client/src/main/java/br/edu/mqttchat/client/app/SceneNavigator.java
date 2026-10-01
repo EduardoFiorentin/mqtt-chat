@@ -37,8 +37,8 @@ public final class SceneNavigator {
      * Recebe a janela principal e os serviços das áreas da aplicação, cria a cena
      * base com dimensões iniciais e configura propriedades gerais do palco.
      *
-     * @param stage janela principal fornecida pelo JavaFX
-     * @param chatService serviço de conversas e mensagens
+     * @param stage janela principal fornceida pelo JavaFX
+     * @param chatService serviço de conversa e mensagens
      * @param userService serviço de usuários e presença
      * @param requestsService serviço de solicitações de contato
      * @param groupService serviço de grupos
@@ -64,11 +64,6 @@ public final class SceneNavigator {
 
     /**
      * Exibe a tela principal.
-     *
-     * Instancia uma {@link MainScreen} com seus serviços dedicados e delega a troca
-     * visual para {@link #setScreen(BaseScreen)}.
-     *
-     * @see MainScreen
      */
     public void showMain() {
         setScreen(new MainScreen(

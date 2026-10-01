@@ -1,12 +1,16 @@
 # Documentação Arquitetural — MQTT Chat
 
+> **Universidade Federal da Fronteira Sul** <br> TÓPICOS ESPECIAIS EM COMPUTAÇÃO XIII <br> **Discente**: Eduardo Fiorentin
+
+<!-- > **Sistema ainda em desenvolvimento. Parte das funcionalidades descritas ainda não foram implementadas, e algumas funcionalidades previstas não foram descritas aqui.** -->
+
 ## Visão geral
 
-O MQTT Chat é uma aplicação de comunicação entre usuários baseada em MQTT 5. Cada cliente é executado como uma aplicação Java local e utiliza um broker Mosquitto central como intermediário para a troca de mensagens. A comunicação entre os clientes ocorre por publicação e assinatura de tópicos MQTT, enquanto informações como usuários conhecidos, grupos, solicitações e conversas são mantidas localmente por cada cliente.
+Esta é uma aplicação de comunicação entre usuários baseada em MQTT 5. Cada cliente é executado como uma aplicação Java local e utiliza um broker Mosquitto central como intermediário para a troca de mensagens. A comunicação entre os clientes ocorre por publicação e assinatura de tópicos MQTT, enquanto informações como usuários conhecidos, grupos, solicitações e conversas são mantidas localmente por cada cliente.
 
-A arquitetura separa a interface, as regras da aplicação, os modelos internos, o protocolo de comunicação e o transporte MQTT. A interface, construída com JavaFX, interage com a camada de aplicação, responsável por concentrar as regras de negócio e coordenar as operações do cliente. A comunicação MQTT permanece isolada na camada de transporte, que recebe publicações, interpreta os payloads e encaminha os dados para a aplicação. No sentido contrário, operações que exigem comunicação externa são convertidas em mensagens MQTT e publicadas no broker.
+A arquitetura foi construída pensando em separar a interface, as regras da aplicação, os modelos internos, o protocolo de comunicação e o transporte MQTT. A interface, construída com JavaFX, interage com a camada de aplicação, responsável por concentrar as regras de negócio e estado da aplicação, e coordenar as operações do cliente. A comunicação MQTT permanece isolada na camada de transporte, que recebe publicações, interpreta os payloads e encaminha os dados para a aplicação. No sentido contrário, operações que exigem comunicação externa são convertidas em mensagens MQTT e publicadas no broker.
 
-O broker não executa regras de negócio. Sua função é distribuir publicações aos clientes inscritos, manter mensagens retained quando necessário e preservar sessões MQTT para permitir a entrega posterior de determinadas mensagens a clientes temporariamente desconectados.
+O broker não se preocupa com regras de negócio. Sua função é distribuir publicações aos clientes inscritos, manter mensagens retained quando necessário e preservar sessões MQTT para permitir a entrega posterior de determinadas mensagens a clientes temporariamente desconectados.
 
 ## Organização do cliente
 
@@ -16,11 +20,42 @@ A comunicação externa é isolada em uma camada de transporte. Entre o transpor
 
 Essa separação faz com que cada parte do sistema conheça apenas o necessário. A interface trabalha com operações e dados da aplicação, enquanto tópicos, serialização e comunicação com o broker permanecem concentrados no transporte.
 
+O esquema abaixo mostra a estrutura de pacotes utilizada para esta separação, assim como suas principais classes: 
+
+```txt
+br.edu.mqttchat.client
+├── app
+│   ├── App.java                  // Ponto de montagem das dependências
+│   ├── MqttChatClientApp.java    // Ponto de execução
+│   └── SceneNavigator.java       // Ponto de montagem das telas (interface)
+│
+├── model                         // Descrição dos modelos de dados da aplicação
+│
+├── protocol
+│   ├── models                    // Modelos do protocolo de comunicação
+│   └── topics
+│       └── MqttTopic.java        // Ponto de montagem dos tópicos MQTT
+│
+├── service                       // Pontos de orquestração das operações
+│
+├── transport                     // Camada de transporte
+│   ├── MqttGateway.java          // Conexão com broker 
+│   ├── MessageDispatcher.java    // Distribuidor de mensagens 
+│   ├── gateways                  // Pontos de recebimento de mensagens 
+│   └── publishers                // Pontos de publicação de mensagens
+│
+└── ui                            / Camada de interface 
+```
+
 ### Fluxo da arquitetura
 
-No fluxo de entrada, uma publicação chega ao cliente pelo broker. A camada de transporte identifica a categoria da mensagem a partir do tópico, interpreta o payload e encaminha os dados relevantes para a camada de aplicação. A aplicação então atualiza seu estado local e a interface passa a refletir a nova informação.
+No fluxo de entrada, uma publicação chega ao cliente pelo broker. A camada de transporte identifica a categoria da mensagem a partir do tópico, interpreta o payload e encaminha os dados relevantes para a camada de aplicação. A aplicação então atualiza seu estado local e a interface e, por meio de um sistema de monitoramento reativo, passa a refletir a nova informação na interface.
 
 No fluxo de saída, uma ação da interface é processada pela camada de aplicação. Quando essa operação exige comunicação com outro cliente, os dados são entregues à camada de transporte, que monta o payload correspondente e publica a mensagem no tópico adequado.
+
+O diagrama abaixo apresenta o fluxo de informações dentro da arquitetura descrita:
+
+![Texto alternativo](docs/mqtt-chat.svg)
 
 Essa organização mantém as regras da aplicação independentes dos detalhes de comunicação MQTT e facilita a evolução das funcionalidades sem espalhar dependências de transporte pelo restante do sistema.
 
@@ -53,11 +88,13 @@ Quando uma publicação de presença é recebida, a camada de transporte interpr
 
 ### Grupos
 
-O tópico `mqttchat/v1/control/groups` mantém um snapshot dos grupos conhecidos pelo sistema. Cada grupo informa seu identificador, nome, líder e membros. A publicação utiliza QoS 1 e retain, portanto uma nova versão do snapshot substitui a anterior.
+O tópico `mqttchat/v1/control/groups` mantém um snapshot dos grupos conhecidos pelo sistema. Cada grupo informa seu identificador, nome, líder e membros. A publicação utiliza QoS 1 e retain, portanto cada nova versão do snapshot substitui a anterior.
 
 O líder de um grupo é responsável pelas alterações em sua composição. Os demais clientes utilizam as informações publicadas para atualizar sua representação local dos grupos.
 
-O payload é uma lista no seguinte formato:
+A implementação atual assume que os usuários são concientes e não alteram dados que não correspondem ao seu domínio.
+
+O payload par aesta funcionalidade é uma lista no seguinte formato:
 
 ```json
 [
@@ -77,15 +114,16 @@ Quando o snapshot é recebido, a camada de transporte interpreta os dados e a ap
 
 ### Controle
 
-O tópico `mqttchat/v1/control/<USER_ID>` é o canal individual de controle de cada usuário. Ele é utilizado para solicitações de conversa, respostas a essas solicitações e operações relacionadas à entrada em grupos. Cada cliente assina seu próprio tópico de controle.
+O tópico `mqttchat/v1/control/<USER_ID>` é o canal individual de controle de cada usuário. Ele é utilizado para envio de solicitações e respostas relacionadas a operações de primeiro contato para conversa ou participação em grupos. Cada cliente assina seu próprio tópico de controle, e os outros clientes apenas publicam nos tópicos de controle de outros.
 
 Essas mensagens utilizam QoS 1 e não são retained. Quando o usuário já possui uma sessão MQTT persistente, o broker pode manter publicações destinadas a essa assinatura durante uma desconexão temporária.
 
-As mensagens de controle seguem uma estrutura comum composta por `type`, `requestId`, `from` e `data`. O `requestId` identifica a solicitação e é reutilizado nas respostas para permitir a correlação entre request, aceite ou rejeição. O campo `data` contém apenas as informações específicas de cada operação.
+As mensagens de controle seguem uma estrutura comum composta por `type`, `requestId`, `from` e `data`. O `requestId` identifica a solicitação e é reutilizado nas respostas para permitir a correlação entre um request e seu respectiva aceitação ou rejeição. O campo `data` contém apenas as informações específicas de cada operação.
 
 Os formatos utilizados são:
 
 ```json
+// OPERAÇÕES RELACIONADAS A CONVERSA 1x1 ------------------------
 // Solicitação de conversa
 {
   "type": "chat_request",
@@ -112,6 +150,8 @@ Os formatos utilizados são:
   "data": {}
 }
 
+
+// OPERAÇÕES RELACIONADAS A CONVERSA EM GRUPOS -------------
 // Solicitação de entrada em grupo
 {
   "type": "group_join_request",

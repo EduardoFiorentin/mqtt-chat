@@ -16,8 +16,6 @@ import javafx.collections.ObservableList;
 
 /**
  * Mantém as solicitações de contato do cliente.
- *
- * @since 0.1.0
  */
 public final class RequestService {
     private final ObservableList<BaseRequestModel> receivedRequests =

@@ -13,5 +13,3 @@ docker run -d --name mqtt5 \
   eclipse-mosquitto
 
 echo "Broker MQTT rodando em background"
-echo "Porta TCP: 1883"
-echo "WebSocket: 9001"

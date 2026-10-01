@@ -9,9 +9,6 @@ import java.util.List;
  * necessário, informa quais opções devem aparecer no menu secundário. A
  * associação fica concentrada aqui para facilitar a inclusão de novas áreas sem
  * espalhar regras de navegação pela interface.
- *
- * @see SecondaryMenuOption
- * @since 0.1.0
  */
 public enum PrimaryMenuOption {
     USERS("Usuários"),

@@ -16,9 +16,6 @@ import javafx.collections.ObservableList;
  * O serviço concentra exclusivamente o histórico de conversas e a inclusão de
  * mensagens. Usuários, contatos e grupos são mantidos por serviços próprios.
  *
- * @see ConversationModel
- * @see MessageModel
- * @since 0.1.0
  */
 public final class ChatService {
     private final ObservableList<ConversationModel> conversations = FXCollections.observableArrayList(

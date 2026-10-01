@@ -18,6 +18,7 @@ import br.edu.mqttchat.client.ui.navigation.SecondaryMenuOption;
 import br.edu.mqttchat.client.ui.panels.ChatPanel;
 import br.edu.mqttchat.client.ui.panels.Panel;
 import br.edu.mqttchat.client.ui.panels.UsersPanel;
+import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -30,7 +31,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
-import javafx.collections.FXCollections;
 
 /**
  * Exibe a tela principal da aplicação.
@@ -38,10 +38,7 @@ import javafx.collections.FXCollections;
  * Esta tela usa a estrutura comum de {@link BaseScreen} e decide qual conteúdo
  * central deve aparecer para cada combinação de menu geral e menu secundário.
  * Ela funciona como ponto de composição das áreas de usuários, contatos e grupos.
- *
- * @see BaseScreen
- * @see MenuSelection
- * @since 0.1.0
+
  */
 public final class MainScreen extends BaseScreen {
     private static final boolean SHOW_CONVERSATION_TOPIC = true;
@@ -111,7 +108,6 @@ public final class MainScreen extends BaseScreen {
      *
      * @param selection seleção atual dos menus laterais
      * @return nó JavaFX que deve ocupar a área central
-     * @see BaseScreen#renderContent(MenuSelection)
      */
     @Override
     protected Node renderContent(MenuSelection selection) {

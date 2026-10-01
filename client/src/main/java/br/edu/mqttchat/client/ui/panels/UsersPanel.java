@@ -22,9 +22,6 @@ import javafx.scene.shape.Circle;
  * O painel encapsula os controles e a composição visual da área de usuários,
  * deixando a tela principal responsável apenas por escolher qual painel exibir.
  *
- * @see UserService
- * @see UserModel
- * @since 0.1.0
  */
 public final class UsersPanel implements Panel {
     private final ListView<UserModel> usersView;

@@ -15,9 +15,6 @@ import javafx.collections.transformation.FilteredList;
  *
  * Todas as mutações são encaminhadas para a JavaFX Application Thread para que
  * callbacks em background possam atualizar a lista observável com segurança.
- *
- * @see UserModel
- * @since 0.1.0
  */
 public final class UserService {
     private ObservableList<UserModel> users; 

@@ -16,7 +16,6 @@ import javafx.collections.ObservableList;
 /**
  * Mantém os grupos conhecidos pelo cliente.
  *
- * @since 0.1.0
  */
 public final class GroupService {
     private final ObservableList<GroupModel> groups = FXCollections.observableArrayList(

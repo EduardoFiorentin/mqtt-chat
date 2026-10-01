@@ -1,0 +1,42 @@
+Autoria: 
+Eduardo Fiorentin
+
+---------------------------------------------------------------
+
+Requisitos:
+- JDK 21 ou superior
+- Maven 3.8 ou superior
+- Docker, para executar o broker Mosquitto
+
+---------------------------------------------------------------
+
+Compilação:
+O cliente deve ser compilado a partir do diretorio client:
+    cd client
+    make
+
+O build gera o JAR em client/target e copia as dependencias de execucao para client/target/lib. 
+
+Para limpar:
+    cd client
+    make clean
+
+---------------------------------------------------------------
+
+Execucao:
+Inicie o broker MQTT em um terminal:
+    cd broker
+    ./setup.sh
+
+Com o broker em execucao, abra outro terminal e inicie o cliente:
+    cd client
+    make run
+
+Ao iniciar, selecione um dos usuarios apresentados e entre no chat. 
+Para testar interação entre usuarios, execute duas instancias do cliente e selecione usuarios diferentes em cada uma.
+
+Até o momento, o que funciona é o sistema online/offline, criação de grupos, envio de solicitação para entrada em grupos e handshake de comunicação entre usuários.
+
+Para encerrar o broker:
+    cd broker
+    ./shutdown.sh

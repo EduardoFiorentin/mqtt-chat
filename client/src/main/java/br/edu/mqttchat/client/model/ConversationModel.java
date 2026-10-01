@@ -6,12 +6,6 @@ import javafx.collections.ObservableList;
 /**
  * Representa uma conversa do chat.
  *
- * Guarda o nome exibido para a conversa e a sequência de mensagens associadas a
- * ela. A coleção observável é criada uma única vez e mantida durante todo o ciclo
- * de vida da conversa, permitindo que a interface reaja às suas mutações.
- *
- * @see MessageModel
- * @since 0.1.0
  */
 public final class ConversationModel {
     private final String name;
@@ -53,8 +47,7 @@ public final class ConversationModel {
      *
      * A mesma instância observável é retornada durante todo o ciclo de vida da
      * conversa. Consumidores podem registrar listeners ou associá-la diretamente a
-     * controles JavaFX; a escrita deve continuar concentrada em
-     * {@link #addMessage(MessageModel)}.
+     * controles JavaFX
      *
      * @return mensagens associadas à conversa
      */

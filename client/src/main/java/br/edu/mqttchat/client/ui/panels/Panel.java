@@ -9,8 +9,6 @@ import javafx.scene.Node;
  * raiz pronto para ser inserido em uma tela. O contrato não determina regras de
  * negócio nem ciclo de vida; essas responsabilidades permanecem nos serviços e
  * no componente responsável pela navegação.
- *
- * @since 0.1.0
  */
 public interface Panel {
     /**

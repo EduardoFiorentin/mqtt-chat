@@ -28,11 +28,6 @@ import javafx.scene.layout.VBox;
  * Este componente monta a experiência central de conversas usada em
  * Contatos > Chats. Ele mantém a lista de conversas, o histórico da conversa
  * selecionada e o compositor de mensagem reunidos em um painel reutilizável.
- *
- * @see ChatService
- * @see ConversationModel
- * @see MessageModel
- * @since 0.1.0
  */
 public final class ChatPanel implements Panel {
     private static final DateTimeFormatter MESSAGE_TIME = DateTimeFormatter.ofPattern("HH:mm")

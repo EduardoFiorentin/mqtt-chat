@@ -13,9 +13,6 @@ import java.util.Optional;
  * @param primary opção geral selecionada
  * @param secondary opção secundária selecionada, quando a opção geral possuir uma
  *        opção específica
- * @see PrimaryMenuOption
- * @see SecondaryMenuOption
- * @since 0.1.0
  */
 public record MenuSelection(PrimaryMenuOption primary, Optional<SecondaryMenuOption> secondary) {
     /**

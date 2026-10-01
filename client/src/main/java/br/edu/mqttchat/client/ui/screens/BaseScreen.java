@@ -24,10 +24,6 @@ import javafx.scene.layout.StackPane;
  * repetição entre telas e mantém a navegação trabalhando sempre com um
  * {@link Parent} pronto para ser colocado na cena.
  *
- * @see Parent
- * @see Node
- * @see MenuSelection
- * @since 0.1.0
  */
 public abstract class BaseScreen {
     /**

@@ -6,9 +6,6 @@ package br.edu.mqttchat.client.ui.navigation;
  * Cada valor descreve uma visualização específica dentro de uma opção geral do
  * menu principal. O enum mantém o texto de apresentação junto da opção para que
  * a tela consiga renderizar menus sem conhecer detalhes de formatação.
- *
- * @see PrimaryMenuOption
- * @since 0.1.0
  */
 public enum SecondaryMenuOption {
     CHATS("Chats"),
