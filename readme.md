@@ -2,166 +2,162 @@
 
 ## Visão geral
 
-O MQTT Chat é uma aplicação de comunicação entre usuários baseada em MQTT 5. Cada cliente é executado como uma aplicação Java local e utiliza o broker central Mosquitto como intermediário para a troca de mensagens. A comunicação entre os clientes acontece por publicação e assinatura de tópicos MQTT, enquanto o estado da aplicação, como usuários conhecidos, grupos, solicitações e conversas, é mantido localmente em cada cliente.
+O MQTT Chat é uma aplicação de comunicação entre usuários baseada em MQTT 5. Cada cliente é executado como uma aplicação Java local e utiliza um broker Mosquitto central como intermediário para a troca de mensagens. A comunicação entre os clientes ocorre por publicação e assinatura de tópicos MQTT, enquanto informações como usuários conhecidos, grupos, solicitações e conversas são mantidas localmente por cada cliente.
 
-A arquitetura foi organizada para separar as responsabilidades de interface, regras da aplicação, modelos internos, protocolo e transporte. A interface, construída com a boblioteca JavaFX, interage com uma camada de `services`, que concentram as operações da aplicação e lógica de negócio, manipulando `models` e orquestrando as operações. A comunicação MQTT fica isolada na camada de transporte, responsável por receber publicações (componentes `gateway`), interpretar/converter os payloads e encaminhar os dados para os `services`. No caminho inverso, operações iniciadas pela aplicação são tratadas pela camada de `services` e, caso necessário, convertidas em mensagens MQTT e publicadas pelos `publishers`.
+A arquitetura separa a interface, as regras da aplicação, os modelos internos, o protocolo de comunicação e o transporte MQTT. A interface, construída com JavaFX, interage com a camada de aplicação, responsável por concentrar as regras de negócio e coordenar as operações do cliente. A comunicação MQTT permanece isolada na camada de transporte, que recebe publicações, interpreta os payloads e encaminha os dados para a aplicação. No sentido contrário, operações que exigem comunicação externa são convertidas em mensagens MQTT e publicadas no broker.
 
-O broker não executa regras de negócio. Sua função é encaminhar publicações aos clientes inscritos, manter mensagens retained quando necessário e preservar sessões MQTT para possibilitar entrega posterior a clientes temporariamente offline.
-
+O broker não executa regras de negócio. Sua função é distribuir publicações aos clientes inscritos, manter mensagens retained quando necessário e preservar sessões MQTT para permitir a entrega posterior de determinadas mensagens a clientes temporariamente desconectados.
 
 ## Organização do cliente
 
-A arquitetura do cliente é dividida em camadas com responsabilidades bem definidas. A interface é responsável pela interação com o usuário e pela apresentação do estado da aplicação. A camada de aplicação concentra as regras e operações relacionadas a usuários, grupos, solicitações e conversas, mantendo o estado local necessário para o funcionamento do cliente.
+A arquitetura do cliente é dividida em camadas com responsabilidades bem definidas. A interface é responsável pela interação com o usuário e pela apresentação do estado da aplicação. A camada de aplicação concentra as operações relacionadas a usuários, grupos, solicitações e conversas, mantendo o estado local necessário para o funcionamento do cliente.
 
-A comunicação externa é isolada em uma camada de transporte, responsável por publicar e receber mensagens MQTT. Entre o transporte e a aplicação existe uma representação própria de protocolo, usada somente para descrever os dados que trafegam pela rede. Dessa forma, o formato das mensagens MQTT não se torna parte do modelo interno da aplicação.
+A comunicação externa é isolada em uma camada de transporte. Entre o transporte e a aplicação existe uma representação própria do protocolo, utilizada somente para descrever os dados que trafegam pela rede. Dessa forma, o formato das mensagens MQTT não se torna parte do modelo interno da aplicação.
 
-Essa separação faz com que cada camada conheça apenas o necessário. A interface trabalha com operações e dados da aplicação, enquanto os detalhes de tópicos, serialização e comunicação com o broker permanecem concentrados no transporte. O fluxo de entrada parte do MQTT, passa pela adaptação do protocolo e chega às regras da aplicação. No sentido contrário, uma ação iniciada pela interface é processada pela aplicação e, quando necessário, transformada em uma publicação MQTT.
+Essa separação faz com que cada parte do sistema conheça apenas o necessário. A interface trabalha com operações e dados da aplicação, enquanto tópicos, serialização e comunicação com o broker permanecem concentrados no transporte.
 
 ### Fluxo da arquitetura
 
-O fluxo de entrada de uma publicação começa no broker Mosquitto. A camada de transporte recebe a publicação do broker, identifica a categoria da mensagem pelo tópico e interpreta o payload de protocolo. Em seguida, os dados relevantes são encaminhados para a camada de aplicação, que atualiza seu estado interno. Quando esse estado muda, a interface passa a apresentar a nova informação ao usuário.
+No fluxo de entrada, uma publicação chega ao cliente pelo broker. A camada de transporte identifica a categoria da mensagem a partir do tópico, interpreta o payload e encaminha os dados relevantes para a camada de aplicação. A aplicação então atualiza seu estado local e a interface passa a refletir a nova informação.
 
-No fluxo de saída, uma ação da interface é processada pela camada de aplicação. Quando essa operação exige comunicação externa, os dados são entregues à camada de transporte, que monta o payload apropriado e publica a mensagem no broker. Dessa forma, as regras da aplicação permanecem independentes dos detalhes de serialização e comunicação MQTT.
+No fluxo de saída, uma ação da interface é processada pela camada de aplicação. Quando essa operação exige comunicação com outro cliente, os dados são entregues à camada de transporte, que monta o payload correspondente e publica a mensagem no tópico adequado.
 
-Essa organização mantém o domínio da aplicação separado da infraestrutura de comunicação e permite evoluir as funcionalidades de usuários, grupos, solicitações e conversas sem espalhar dependências MQTT por toda a aplicação.
+Essa organização mantém as regras da aplicação independentes dos detalhes de comunicação MQTT e facilita a evolução das funcionalidades sem espalhar dependências de transporte pelo restante do sistema.
 
 ## Comunicação MQTT
 
-O cliente utiliza MQTT 5 com QoS 1 nas principais publicações e subscriptions. A conexão é criada com `Clean Start` desabilitado, reconexão automática habilitada e `Session Expiry Interval` de 86400 segundos. Com isso, a sessão de um cliente pode permanecer armazenada no broker por até 24 horas após sua desconexão. Quando o usuário reconecta utilizando o mesmo Client ID, mensagens QoS 1 destinadas a subscriptions pertencentes a aquela sessão podem ser entregues posteriormente.
+O cliente utiliza MQTT 5 com QoS 1 nas principais publicações e assinaturas. A conexão é configurada com `Clean Start` desabilitado, reconexão automática e `Session Expiry Interval` de 86400 segundos. Com isso, uma sessão pode permanecer no broker por até 24 horas após a desconexão. Quando o cliente retorna utilizando o mesmo Client ID, mensagens QoS 1 destinadas a assinaturas preservadas naquela sessão podem ser entregues posteriormente.
 
-O Client ID MQTT é derivado do UUID do usuário conectado. Isso permite associar uma sessão MQTT estável a cada usuário.
+O Client ID MQTT é derivado do UUID do usuário conectado, permitindo associar uma sessão MQTT estável a cada usuário.
 
-Mensagens retained são utilizadas apenas quando o conteúdo representa estado atual e não um evento. Presença dos usuários e a lista global de grupos são exemplos já implementados. Solicitações e mensagens de conversa não são retained, pois representam eventos individuais que não devem permanecer como o último valor de um tópico. Futuramente serão armazenadas localmente por cada cliente para manter histórico, mas por hora não há armazenamento ou retenção.
+Mensagens retained são utilizadas quando a publicação representa o estado atual de alguma informação, e não um evento. A presença dos usuários e o snapshot dos grupos utilizam esse mecanismo. Solicitações e mensagens de conversa não são retained, pois cada publicação representa um evento individual.
 
-## Tópicos MQTT e Implementação
+## Tópicos MQTT e implementação
 
-Todos os tópicos utilizados pela aplicação possuem o prefixo `mqttchat/v1`.
+Todos os tópicos utilizados pela aplicação possuem o prefixo `mqttchat/v1`. A partir dele, os tópicos são separados entre controle e conversação.
 
 ### Presença
 
-O tópico `mqttchat/v1/control/users/<USER_ID>` é utilizado para presença. Cada usuário publica seu próprio estado nesse tópico e os demais clientes assinam os tópicos dos usuários conhecidos. O payload contém o UUID do usuário e um valor booleano indicando se ele está online. Essas publicações utilizam QoS 1 e são retained, fazendo com que novos assinantes recebam o último estado conhecido daquele usuário.
+O tópico `mqttchat/v1/control/users/<USER_ID>` é utilizado para divulgar o estado de presença de um usuário. Cada cliente publica seu próprio estado e assina os tópicos dos usuários conhecidos. A publicação utiliza QoS 1 e retain, fazendo com que o broker mantenha apenas o estado mais recente de cada usuário.
 
-Formato de payload: 
+O payload possui o seguinte formato:
+
 ```json
-// mqttchat/v1/control/users/<USER_ID>
 {
   "id": "00000000-0000-0000-0000-000000000001",
-  "status": "online" // ou "offline"
+  "status": true
 }
 ```
 
-Quando um usuário entra no sistema, seu cliente publica uma notificação em `mqttchat/v1/control/users/<USER_ID>`. O payload possui o identificador do usuário e seu estado atual. Quando outro cliente recebe essa publicação, a camada de transporte interpreta a mensagem e encaminha a atualização para a camada de aplicação, que modifica o estado local do usuário. A interface então reflete essa alteração.
+Quando uma publicação de presença é recebida, a camada de transporte interpreta o payload e encaminha a atualização para a aplicação. Ao encerrar normalmente, o cliente publica `status: false`, substituindo a retained message anterior.
 
-Ao encerrar a aplicação de forma normal, o cliente publica o estado offline. Como a publicação é retained, o broker passa a manter esse valor como o último estado conhecido.
+### Grupos
 
+O tópico `mqttchat/v1/control/groups` mantém um snapshot dos grupos conhecidos pelo sistema. Cada grupo informa seu identificador, nome, líder e membros. A publicação utiliza QoS 1 e retain, portanto uma nova versão do snapshot substitui a anterior.
 
-### Grupos 
+O líder de um grupo é responsável pelas alterações em sua composição. Os demais clientes utilizam as informações publicadas para atualizar sua representação local dos grupos.
 
-O tópico `mqttchat/v1/control/groups` mantém o estado global conhecido dos grupos. O conteúdo publicado é um snapshot da lista de grupos, contendo para cada grupo seu nome, identificador, líder e membros. A publicação também utiliza QoS 1 e retain. Como existe apenas uma retained message por tópico, uma nova publicação substitui automaticamente o snapshot anterior. Neste sistema, cada cliente se compromete a alterar apenas aquilo que lhe é permitido dentro dessas informações (usuário altera apenas seus próprios grupos).
+O payload é uma lista no seguinte formato:
 
-Formatos de payload: 
 ```json
-// mqttchat/v1/control/groups
 [
-    {
-        "name": "nome_do_grupo",
-        "leader": "00000000-0000-0000-0000-000000000001",
-        "members": [    // lista com id de cada membro
-            "00000000-0000-0000-0000-000000000001",
-            "00000000-0000-0000-0000-000000000002"
-        ]
-    },
-    {...}
+  {
+    "groupName": "redes",
+    "groupId": "10000000-0000-0000-0000-000000000001",
+    "leaderId": "00000000-0000-0000-0000-000000000001",
+    "membersId": [
+      "00000000-0000-0000-0000-000000000001",
+      "00000000-0000-0000-0000-000000000002"
+    ]
+  }
 ]
 ```
 
-O estado global dos grupos é representado por `GroupInformationPayload`. Cada item contém `groupName`, `groupId`, `leaderId` e `membersId`. O `MqttGroupsPublisher` transforma os `GroupModel` locais em payloads de protocolo e publica o snapshot completo em `mqttchat/v1/control/groups`.
-
-Quando outro cliente recebe esse snapshot, a camada de transporte interpreta a mensagem e encaminha os dados para a camada de aplicação, que atualiza a representação local dos grupos. A partir disso, a interface passa a refletir o estado mais recente conhecido pelo cliente.
-
+Quando o snapshot é recebido, a camada de transporte interpreta os dados e a aplicação substitui sua visão local dos grupos pelo estado mais recente.
 
 ### Controle
 
-O tópico `mqttchat/v1/control/<USER_ID>` é o canal individual de controle de cada usuário. Ele é utilizado para solicitações de conversa, aceitações, rejeições e solicitações relacionadas a grupos. Cada cliente assina seu próprio tópico individual. Essas mensagens utilizam QoS 1 e não são retained. A entrega para clientes offline depende da sessão persistente mantida pelo broker.
+O tópico `mqttchat/v1/control/<USER_ID>` é o canal individual de controle de cada usuário. Ele é utilizado para solicitações de conversa, respostas a essas solicitações e operações relacionadas à entrada em grupos. Cada cliente assina seu próprio tópico de controle.
 
-Formatos de payload: 
+Essas mensagens utilizam QoS 1 e não são retained. Quando o usuário já possui uma sessão MQTT persistente, o broker pode manter publicações destinadas a essa assinatura durante uma desconexão temporária.
+
+As mensagens de controle seguem uma estrutura comum composta por `type`, `requestId`, `from` e `data`. O `requestId` identifica a solicitação e é reutilizado nas respostas para permitir a correlação entre request, aceite ou rejeição. O campo `data` contém apenas as informações específicas de cada operação.
+
+Os formatos utilizados são:
+
 ```json
-// Requisição de conversa
-// (direcionada ao tópico de controle do solicitado)
+// Solicitação de conversa
 {
-    "type": "chat_request",
-    "from": "00000000-0000-0000-0000-000000000002"
+  "type": "chat_request",
+  "requestId": "6d99e670-14bb-4b80-8659-a9e4ef23bb11",
+  "from": "00000000-0000-0000-0000-000000000001",
+  "data": {}
 }
 
-// Aceite de Conversa 1x1:
-// (devolvida ao tópico de controle do solicitador)
+// Aceite de conversa
 {
-    "type": "chat_accept",
-    "from": "00000000-0000-0000-0000-000000000001",
-    "session_topic": "mqttchat/v1/chat/personal/<UUID_X>_<UUID_Y>_<TIMESTAMP>"
+  "type": "chat_accept",
+  "requestId": "6d99e670-14bb-4b80-8659-a9e4ef23bb11",
+  "from": "00000000-0000-0000-0000-000000000002",
+  "data": {
+    "sessionTopic": "mqttchat/v1/chat/personal/<ID_DA_SESSAO>"
+  }
 }
 
-// Rejeite de Conversa 1x1:
-// (devolvida ao tópico de controle do solicitador)
+// Rejeição de conversa
 {
-    "type": "chat_reject",
-    "from": "00000000-0000-0000-0000-000000000001",
-    "session_topic": null
+  "type": "chat_reject",
+  "requestId": "6d99e670-14bb-4b80-8659-a9e4ef23bb11",
+  "from": "00000000-0000-0000-0000-000000000002",
+  "data": {}
 }
 
 // Solicitação de entrada em grupo
-// (direcionada ao tópico de controle do administrador)
 {
-    "type": "group_join_request",
-    "from": "00000000-0000-0000-0000-000000000002",
-    "groupId": "00000000-0000-0000-0000-000000000003"
+  "type": "group_join_request",
+  "requestId": "8f040cca-3b04-46cb-8787-734205af66c7",
+  "from": "00000000-0000-0000-0000-000000000002",
+  "data": {
+    "groupId": "10000000-0000-0000-0000-000000000001"
+  }
 }
 
-// Aceite de Entrada em grupo:
-// (enviada pelo adiministrador do grupo ao solicitante)
-
+// Aceite de entrada em grupo
 {
-    "type": "group_join_accept",
-    "from": "00000000-0000-0000-0000-000000000001",
-    "session_topic": "mqttchat/v1/chat/group/<UUID_CONVERSA_GRUPO>"
+  "type": "group_join_accept",
+  "requestId": "8f040cca-3b04-46cb-8787-734205af66c7",
+  "from": "00000000-0000-0000-0000-000000000001",
+  "data": {
+    "groupId": "10000000-0000-0000-0000-000000000001",
+    "sessionTopic": "mqttchat/v1/chat/group/<ID_DA_SESSAO>"
+  }
 }
 
-// rejeite da entrada em grupo
-// (enviada pelo adiministrador ao solicitante)
+// Rejeição de entrada em grupo
 {
-    "type": "group_join_reject",
-    "from": "00000000-0000-0000-0000-000000000001",
-    "session_topic": null
+  "type": "group_join_reject",
+  "requestId": "8f040cca-3b04-46cb-8787-734205af66c7",
+  "from": "00000000-0000-0000-0000-000000000001",
+  "data": {
+    "groupId": "10000000-0000-0000-0000-000000000001"
+  }
 }
 ```
 
-Todas as mensagens do tópico individual de controle possuem uma estrutura comum formada por `type`, `requestId`, `from` e `data`. O campo `type` define como o restante do payload deve ser interpretado. Os tipos atualmente definidos são `chat_request`, `chat_accept`, `chat_reject`, `group_join_request`, `group_join_accept` e `group_join_reject`.
-
-Uma solicitação de conversa contém um `requestId`, o usuário de origem e um objeto `data` vazio. Quando a solicitação é aceita, a resposta utiliza o mesmo `requestId` e inclui em `data` o `sessionTopic` criado para a conversa. Em uma rejeição, o mesmo identificador é utilizado, mas não existe tópico de sessão.
-
-Solicitações de entrada em grupo seguem a mesma lógica. O request contém o identificador do grupo em `data`. Uma aceitação inclui tanto o `groupId` quanto o `sessionTopic` associado ao grupo, enquanto uma rejeição mantém apenas o identificador do grupo.
-
-A camada de transporte identifica o tipo da mensagem pelo campo `type`, interpreta o payload correspondente e encaminha apenas os dados necessários para a camada de aplicação. Dessa forma, as regras de negócio não precisam conhecer o formato das mensagens MQTT.
-
-As solicitações recebidas e enviadas são mantidas separadamente no estado local da aplicação. Cada solicitação começa como pendente e pode posteriormente ser marcada como aceita ou rejeitada. O `requestId` é utilizado para relacionar uma resposta à solicitação que a originou.
-
+As solicitações recebidas e enviadas são mantidas separadamente no estado local da aplicação. Uma solicitação começa como pendente e pode posteriormente ser marcada como aceita ou rejeitada. O mesmo `requestId` permite identificar qual solicitação deve ser atualizada quando uma resposta é recebida.
 
 ### Conversas
 
-Os tópicos `mqttchat/v1/chat/personal/<ID>` e `mqttchat/v1/chat/group/<ID>` são destinados às mensagens de conversa. O primeiro é utilizado em conversas individuais e o segundo em grupos. O identificador final separa sessões diferentes e impede que mensagens de conversas distintas compartilhem o mesmo fluxo.
+Os tópicos `mqttchat/v1/chat/personal/<ID>` e `mqttchat/v1/chat/group/<ID>` são destinados ao tráfego das conversas. O primeiro representa sessões individuais e o segundo sessões de grupo. O identificador final diferencia sessões distintas.
 
-Formato de payload: 
+As mensagens de conversa possuem o remetente, o conteúdo e o instante de envio:
+
 ```json
-// Payload de envio de mensagens em grupo e pessoal
 {
-    "from": "00000000-0000-0000-0000-000000000001",
-    "text": "Conteúdo da mensagem...",
-    "timestamp": "2026-10-01T14:30:00Z"
+  "from": "00000000-0000-0000-0000-000000000001",
+  "text": "Conteúdo da mensagem...",
+  "timestamp": "2026-10-01T14:30:00Z"
 }
 ```
 
-Mensagens de conversa utilizam `ChatMessagePayload`, que contém o UUID do remetente, o texto e o instante de envio. No fluxo de entrada, o `MqttChatGateway` desserializa o payload e encaminha os dados ao `ChatService`. No fluxo de saída, o gateway monta o payload e publica no tópico da conversa.
-
-Uma conversa individual é criada após o aceite de uma solicitação de chat. O cliente que aceita gera um tópico de sessão e envia esse valor no `chat_accept`. O solicitante recebe a confirmação, associa o tópico à solicitação aceita e registra a nova conversa localmente.
-
-A estrutura para mensagens em grupo utiliza a mesma separação conceitual, mas os tópicos pertencem à árvore `mqttchat/v1/chat/group`.
+Em uma conversa individual, a sessão é estabelecida após o aceite de uma solicitação. O usuário que aceita informa ao solicitante o tópico da sessão, que passa a ser utilizado pelos participantes para a troca de mensagens. Em grupos, o mesmo princípio é aplicado utilizando a árvore de tópicos destinada às conversas de grupo.
