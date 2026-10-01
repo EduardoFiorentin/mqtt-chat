@@ -207,7 +207,7 @@ public final class RequestService {
         UUID connectedUserId = userService.connectedUser()
             .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"))
             .id();
-        String conversationTopic = chatService.createConversation();
+        String conversationTopic = chatService.createConversation(userName(request.fromUserId()));
         requestPublisher.publishConversationAccept(
             request.id(),
             connectedUserId,
@@ -337,7 +337,7 @@ public final class RequestService {
                         ERequestStatus.ACCEPTED,
                         conversationTopic
                     ));
-                    chatService.addConversation(conversationTopic);
+                    chatService.addConversation(conversationTopic, userName(chat.toUserId()));
                     return;
                 }
             }
@@ -366,6 +366,17 @@ public final class RequestService {
                 }
             }
         });
+    }
+
+    private String userName(UUID userId) {
+        return userService.connectedUser()
+            .filter(user -> user.id().equals(userId))
+            .map(UserModel::name)
+            .orElseGet(() -> userService.users().stream()
+                .filter(user -> user.id().equals(userId))
+                .map(UserModel::name)
+                .findFirst()
+                .orElse("Usuário desconhecido"));
     }
 
 }

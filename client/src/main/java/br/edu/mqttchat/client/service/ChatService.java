@@ -58,21 +58,21 @@ public final class ChatService {
     }
 
     /** Adiciona a conversa criada para o tópico de sessão informado. */
-    public void addConversation(String conversationTopic) {
+    public void addConversation(String conversationTopic, String conversationName) {
         final String topic = Objects.requireNonNull(conversationTopic, "conversationTopic não pode ser nulo");
         Platform.runLater(() -> {
             boolean alreadyExists = conversations.stream()
-                .anyMatch(conversation -> conversation.name().equals(topic));
+                .anyMatch(conversation -> conversation.topic().equals(topic));
             if (!alreadyExists) {
-                conversations.add(new ConversationModel(topic));
+                conversations.add(new ConversationModel(conversationName, topic));
             }
         });
     }
 
     /** Cria uma conversa local e retorna seu tópico de sessão único. */
-    public String createConversation() {
+    public String createConversation(String conversationName) {
         String conversationTopic = UUID.randomUUID().toString();
-        addConversation(conversationTopic);
+        addConversation(conversationTopic, conversationName);
         return conversationTopic;
     }
 

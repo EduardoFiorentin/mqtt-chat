@@ -167,7 +167,6 @@ Canais destinados exclusivamente ao tráfego de mensagens de texto entre usuári
   "text": "Conteúdo da mensagem...",
   "timestamp": "2026-10-01T14:30:00Z"
 }
-
 ```
 
 

@@ -15,6 +15,7 @@ import javafx.collections.ObservableList;
  */
 public final class ConversationModel {
     private final String name;
+    private final String topic;
     private final ObservableList<MessageModel> messages = FXCollections.observableArrayList();
 
     /**
@@ -26,8 +27,9 @@ public final class ConversationModel {
      *
      * @param name nome visível da conversa
      */
-    public ConversationModel(String name) {
+    public ConversationModel(String name, String topic) {
         this.name = name;
+        this.topic = topic;
     }
 
     /**
@@ -40,6 +42,10 @@ public final class ConversationModel {
      */
     public String name() {
         return name;
+    }
+
+    public String topic() {
+        return topic;
     }
 
     /**

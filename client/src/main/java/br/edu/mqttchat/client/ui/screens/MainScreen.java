@@ -1,6 +1,7 @@
 package br.edu.mqttchat.client.ui.screens;
 
 import java.util.List;
+import java.util.UUID;
 
 import br.edu.mqttchat.client.model.GroupModel;
 import br.edu.mqttchat.client.model.request.BaseRequestModel;
@@ -21,6 +22,7 @@ import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -42,10 +44,39 @@ import javafx.collections.FXCollections;
  * @since 0.1.0
  */
 public final class MainScreen extends BaseScreen {
+    private static final boolean SHOW_CONVERSATION_TOPIC = true;
+
+    private final UserService userService;
     private final RequestService requestsService;
     private final GroupService groupService;
     private final Panel chatPanel;
     private final Panel usersPanel;
+    private String conversationParticipantName(ChatRequestModel chat) {
+        UUID participantId = userService.connectedUser()
+            .map(user -> user.id().equals(chat.fromUserId()) ? chat.toUserId() : chat.fromUserId())
+            .orElse(chat.fromUserId());
+        return userName(participantId);
+    }
+
+    private String userName(UUID userId) {
+        return userService.connectedUser()
+            .filter(user -> user.id().equals(userId))
+            .map(user -> user.name())
+            .orElseGet(() -> userService.users().stream()
+                .filter(user -> user.id().equals(userId))
+                .map(user -> user.name())
+                .findFirst()
+                .orElse("Usuario desconhecido"));
+    }
+
+    private String groupName(UUID groupId) {
+        return groupService.groups().stream()
+            .filter(group -> group.id().equals(groupId))
+            .map(group -> group.name())
+            .findFirst()
+            .orElse("Grupo desconhecido");
+    }
+
 
     /**
      * Cria a tela principal.
@@ -64,6 +95,7 @@ public final class MainScreen extends BaseScreen {
         RequestService requestsService,
         GroupService groupService
     ) {
+        this.userService = userService;
         this.requestsService = requestsService;
         this.groupService = groupService;
         this.chatPanel = new ChatPanel(chatService);
@@ -162,11 +194,11 @@ public final class MainScreen extends BaseScreen {
     private Node renderRequest(BaseRequestModel request, boolean showConversationActions) {
         Label description = switch (request) {
             case ChatRequestModel chat ->
-                new Label("Solicitação de conversa com " + chat.fromUserId());
+                new Label("Solicitação de conversa com " + conversationParticipantName(chat));
 
             case GroupJoinRequestModel group ->
                 new Label(
-                    "Solicitação para entrar no grupo " + group.groupId()   // TODO Buscar e apresentar o nome ao invés do id
+                    "Solicitação para entrar no grupo " + groupName(group.groupId())
                 );
         };
 
@@ -179,6 +211,16 @@ public final class MainScreen extends BaseScreen {
         );
 
         VBox content = new VBox(4, description, status);
+
+        if (SHOW_CONVERSATION_TOPIC
+            && request instanceof ChatRequestModel chat
+            && request.status() == ERequestStatus.ACCEPTED
+            && chat.sessionTopic() != null
+            && !chat.sessionTopic().isBlank()) {
+            Label conversationTopic = new Label("Tópico: " + chat.sessionTopic());
+            conversationTopic.setStyle("-fx-opacity: 0.35; -fx-font-size: 10px;");
+            content.getChildren().add(conversationTopic);
+        }
         content.setStyle(
             "-fx-background-color: " + switch (request.status()) {
                 case PENDING -> "#fff3cd";
@@ -262,7 +304,18 @@ public final class MainScreen extends BaseScreen {
 
                 boolean currentUserIsMember = groupService.currentUserIsMember(group);
                 Label name = new Label(group.name());
-                HBox content = new HBox(12, name);
+                ComboBox<String> participants = new ComboBox<>(FXCollections.observableArrayList(
+                    java.util.stream.Stream.concat(
+                        java.util.stream.Stream.of("Líder: " + group.leader().name()),
+                        group.members().stream()
+                            .filter(member -> !member.id().equals(group.leader().id()))
+                            .map(member -> "Membro: " + member.name())
+                    ).toList()
+                ));
+                participants.setPromptText("Ver participantes");
+                participants.setEditable(false);
+
+                HBox content = new HBox(12, name, participants);
                 content.setAlignment(Pos.CENTER_LEFT);
                 content.setMaxWidth(Double.MAX_VALUE);
                 HBox.setHgrow(name, Priority.ALWAYS);
