@@ -5,6 +5,7 @@ import java.util.List;
 import br.edu.mqttchat.client.model.GroupModel;
 import br.edu.mqttchat.client.model.request.BaseRequestModel;
 import br.edu.mqttchat.client.model.request.ChatRequestModel;
+import br.edu.mqttchat.client.model.request.ERequestStatus;
 import br.edu.mqttchat.client.model.request.GroupJoinRequestModel;
 import br.edu.mqttchat.client.service.ChatService;
 import br.edu.mqttchat.client.service.GroupService;
@@ -128,7 +129,8 @@ public final class MainScreen extends BaseScreen {
     private Node renderRequestSection(
         String title,
         ObservableList<BaseRequestModel> requests,
-        String emptyMessage
+        String emptyMessage,
+        boolean showConversationActions
     ) {
         Label sectionTitle = new Label(title);
 
@@ -147,7 +149,7 @@ public final class MainScreen extends BaseScreen {
                 }
 
                 setText(null);
-                setGraphic(renderRequest(request));
+                setGraphic(renderRequest(request, showConversationActions));
             }
         });
 
@@ -157,7 +159,7 @@ public final class MainScreen extends BaseScreen {
         return content;
     }
 
-    private Node renderRequest(BaseRequestModel request) {
+    private Node renderRequest(BaseRequestModel request, boolean showConversationActions) {
         Label description = switch (request) {
             case ChatRequestModel chat ->
                 new Label("Solicitação de conversa com " + chat.fromUserId());
@@ -177,7 +179,17 @@ public final class MainScreen extends BaseScreen {
         );
 
         VBox content = new VBox(4, description, status);
-        if (request instanceof ChatRequestModel chat) {
+        content.setStyle(
+            "-fx-background-color: " + switch (request.status()) {
+                case PENDING -> "#fff3cd";
+                case ACCEPTED -> "#dff0d8";
+                case REJECTED -> "#f8d7da";
+            } + "; -fx-padding: 10;"
+        );
+
+        if (showConversationActions
+            && request.status() == ERequestStatus.PENDING
+            && request instanceof ChatRequestModel chat) {
             Button accept = new Button("Aceitar");
             accept.setOnAction(event -> requestsService.sendConversationAccept(chat.id()));
 
@@ -203,7 +215,8 @@ public final class MainScreen extends BaseScreen {
         return renderRequestSection(
             "Solicitações recebidas",
             requestsService.receivedRequests(),
-            "Nenhuma solicitação recebida."
+            "Nenhuma solicitação recebida.",
+            true
         );
     }
 
@@ -219,7 +232,8 @@ public final class MainScreen extends BaseScreen {
         return renderRequestSection(
             "Solicitações enviadas",
             requestsService.sentRequests(),
-            "Nenhuma solicitação enviada."
+            "Nenhuma solicitação enviada.",
+            false
         );
 }
 
