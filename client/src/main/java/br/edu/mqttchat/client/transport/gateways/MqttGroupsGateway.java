@@ -29,6 +29,8 @@ public final class MqttGroupsGateway extends BaseMqttTransport {
                     .map(MqttGroupsGateway::toGroupData)
                     .toList());
             } else {
+                // TODO remover 
+                // usa formato antigo de grupo único por tópico
                 groupService.updateGroup(toGroupData(
                     deserialize(payload, GroupInformationPayload.class)
                 ));

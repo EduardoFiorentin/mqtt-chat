@@ -6,6 +6,7 @@ import br.edu.mqttchat.client.protocol.models.requests.ChatAcceptPayload;
 import br.edu.mqttchat.client.protocol.models.requests.ChatRejectPayload;
 import br.edu.mqttchat.client.protocol.models.requests.ChatRequestPayload;
 import br.edu.mqttchat.client.protocol.models.requests.GroupJoinAcceptPayload;
+import br.edu.mqttchat.client.protocol.models.requests.GroupJoinRejectPayload;
 import br.edu.mqttchat.client.protocol.models.requests.GroupJoinRequestPayload;
 import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import br.edu.mqttchat.client.transport.BaseMqttTransport;
@@ -19,12 +20,13 @@ public final class MqttRequestPublisher extends BaseMqttTransport {
 
     // metodos relacionados a grupos -------------------------------------------------------
     
-    public void publishGroupJoinRequest(UUID fromUserId, UUID groupLeaderId, UUID targetGroupId) {
+    public UUID publishGroupJoinRequest(UUID fromUserId, UUID groupLeaderId, UUID targetGroupId) {
         // GroupModel targetGroup = java.util.Objects.requireNonNull(group, "group não pode ser nulo");
         // GroupModel targetGroup = Objects.requireNonNull(group, "group não pode ser nulo");
         
+        UUID requestId = UUID.randomUUID();
         GroupJoinRequestPayload payload = new GroupJoinRequestPayload(
-            UUID.randomUUID(),
+            requestId,
             fromUserId,
             targetGroupId
         );
@@ -34,11 +36,18 @@ public final class MqttRequestPublisher extends BaseMqttTransport {
             serialize(payload),
             1
         );
+        return requestId;
     }
 
-    public void publishGroupJoinAccept(UUID toUserId, UUID fromUserId, UUID groupId, String groupConversationTopic) {
+    public void publishGroupJoinAccept(
+        UUID requestId,
+        UUID toUserId,
+        UUID fromUserId,
+        UUID groupId,
+        String groupConversationTopic
+    ) {
         GroupJoinAcceptPayload acceptPayload = new GroupJoinAcceptPayload(
-            UUID.randomUUID(), 
+            requestId,
             fromUserId, 
             groupId, 
             groupConversationTopic
@@ -50,8 +59,20 @@ public final class MqttRequestPublisher extends BaseMqttTransport {
         );
     }
 
-    public void publishGroupJoinReject() {
-        // TODO Implementar
+    public void publishGroupJoinReject(
+        UUID requestId,
+        UUID fromUserId,
+        UUID toUserId,
+        UUID groupId
+    ) {
+
+        GroupJoinRejectPayload payload = new GroupJoinRejectPayload(requestId, fromUserId, groupId);
+
+        mqtt.publish(
+            MqttTopic.CONTROL_USER.get(toUserId),
+            serialize(payload),
+            1
+        );
     }
 
 

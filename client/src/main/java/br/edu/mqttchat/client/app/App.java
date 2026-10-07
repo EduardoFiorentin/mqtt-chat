@@ -43,7 +43,7 @@ public final class App {
         chatService = new ChatService();
         userService = new UserService();
         groupService = new GroupService(userService, groupsPublisher);
-        requestService = new RequestService(userService, chatService, requestPublisher);
+        requestService = new RequestService(userService, chatService, groupService, requestPublisher);
         
         chatMqtt = new MqttChatGateway(transport, chatService);
         usersMqtt = new MqttUsersGateway(transport, userService);

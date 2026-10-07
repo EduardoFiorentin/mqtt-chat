@@ -1,6 +1,7 @@
 package br.edu.mqttchat.client.service;
 
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -81,6 +82,7 @@ public final class GroupService {
      *
      * @param group grupo que deve ser incluído
      */
+    // TODO Remover - substituído por updateGroup na adição de novos grupos
     private void addGroup(GroupModel group) {
         final GroupModel newGroup = Objects.requireNonNull(group, "group não pode ser nulo");
         Platform.runLater(() -> groups.add(newGroup));
@@ -92,12 +94,26 @@ public final class GroupService {
      * @param groupData descrições de todos os grupos conhecidos
      */
     public void replaceGroups(List<GroupData> groupData) {
+
+        // 1- garante que não havera substituição por valor null 
+        // 2- usa imutabilidade pois a parte seguinte é executada posteriormente, de forma 
+        // assíncrona, na thread do FX
         final List<GroupData> snapshot = List.copyOf(
             Objects.requireNonNull(groupData, "lista de grupos não pode ser nula")
         );
 
+        // OBS: Foram aproveitn novados os usuários já existentes em userService -
+        // não são criados novos objetos para os mesmos usuários
+
         Platform.runLater(() -> {
+
+            // Precisa de um mapeamento de usuários pois a lista de grupos vem apenas com os 
+            // ids dos participantes, mas o model precisa do usuário inteiro
+            
             Map<UUID, UserModel> usersById = new HashMap<>();
+            
+            // garante que o user conectado esteja na lista
+            // pode não estar em userService.users()
             userService.connectedUser().ifPresent(user -> usersById.put(user.id(), user));
             for (UserModel user : userService.users()) {
                 usersById.put(user.id(), user);
@@ -108,14 +124,23 @@ public final class GroupService {
                 conversationIds.put(group.id(), group.conversationId());
             }
 
+            // GroupData vem com id, name, leaderId, memberIds
+            // GroupModel tem também conversationId
+            // Precisa do mapeamento abaixo para preservar o conversationId entre atualizações 
             List<GroupModel> updatedGroups = snapshot.stream()
                 .map(group -> new GroupModel(
                     group.id(),
                     group.name(),
                     knownUser(usersById, group.leaderId()),
+                    
+                    // Transforma List<UUID> em List<UserModel>
                     group.memberIds().stream()
                         .map(userId -> knownUser(usersById, userId))
-                        .toList(),
+                        .toList(), 
+
+                    // Encontra o conversationId correspondente a cada grupo
+                    // - Se for novo, não existe ainda: cria um novo
+                    // Se o grupo já existia: encontra o original e mantém
                     conversationIds.computeIfAbsent(group.id(), ignored -> UUID.randomUUID())
                 ))
                 .toList();
@@ -124,7 +149,11 @@ public final class GroupService {
         });
     }
 
-    /** Inclui ou atualiza um grupo recebido no formato legado individual. */
+    /** 
+     * Inclui ou atualiza um grupo recebido no formato legado individual. 
+     *
+     */
+    // TODO Remover junto com a remoção do Gateway respectivo
     public void updateGroup(GroupData groupData) {
         final GroupData group = Objects.requireNonNull(groupData, "grupo não pode ser nulo");
 
@@ -205,9 +234,42 @@ public final class GroupService {
     }
 
     /**
-     * 
+     * Incluír usuário solicitante em um grupo gerenciado pelo cliente conectado
+     * @param requestingUser Usuário que pediu para entrar no grupo
+     * @param requestedGroup Grupo ao qual o usuário solicitante quer entrar e que é gerenciado pelo usuário conectado
      */
-    public void includeUserInGroup() {
-        
+    public void includeUserInGroup(UserModel requestingUser, GroupModel requestedGroup) {
+        UserModel user = Objects.requireNonNull(requestingUser, "usuário solicitante não pode ser nulo");
+        GroupModel group = Objects.requireNonNull(requestedGroup, "grupo solicitado não pode ser nulo");
+        Runnable includeUser = () -> {
+            for (int index = 0; index < groups.size(); index++) {
+                GroupModel current = groups.get(index);
+                if (!current.id().equals(group.id())) {
+                    continue;
+                }
+                if (current.members().stream().anyMatch(member -> member.id().equals(user.id()))) {
+                    return;
+                }
+
+                List<UserModel> members = new ArrayList<>(current.members());
+                members.add(user);
+                groups.set(index, new GroupModel(
+                    current.id(),
+                    current.name(),
+                    current.leader(),
+                    members,
+                    current.conversationId()
+                ));
+                groupsPublisher.publishGroups(List.copyOf(groups));
+                return;
+            }
+            throw new IllegalArgumentException("Grupo solicitado não encontrado: " + group.id());
+        };
+
+        if (Platform.isFxApplicationThread()) {
+            includeUser.run();
+        } else {
+            Platform.runLater(includeUser);
+        }
     }
 }

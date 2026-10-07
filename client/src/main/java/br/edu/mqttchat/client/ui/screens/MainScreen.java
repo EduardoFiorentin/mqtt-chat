@@ -235,6 +235,21 @@ public final class MainScreen extends BaseScreen {
             reject.setOnAction(event -> requestsService.sendConversationReject(chat.id()));
 
             content.getChildren().add(new HBox(8, accept, reject));
+        } else if (showConversationActions
+            && request.status() == ERequestStatus.PENDING
+            && request instanceof GroupJoinRequestModel group) {
+            Button accept = new Button("Aceitar");
+            accept.setOnAction(event -> groupService.groups().stream()
+                .filter(targetGroup -> targetGroup.id().equals(group.groupId()))
+                .findFirst()
+                .ifPresent(targetGroup ->
+                    requestsService.sendGroupJoinAccept(targetGroup, group.id())
+                ));
+
+            Button reject = new Button("Rejeitar");
+            reject.setOnAction(event -> requestsService.sendGroupJoinReject(group.id()));
+
+            content.getChildren().add(new HBox(8, accept, reject));
         }
 
         return content;
@@ -324,7 +339,7 @@ public final class MainScreen extends BaseScreen {
                 if (!currentUserIsMember) {
                     Button requestJoin = new Button("Solicitar entrada");
                     requestJoin.setOnAction(event -> {
-                        requestsService.sendRequestGroupJoin(group);
+                        requestsService.sendGroupJoinRequest(group);
                         requestJoin.setText("Solicitação enviada");
                         requestJoin.setDisable(true);
                     });

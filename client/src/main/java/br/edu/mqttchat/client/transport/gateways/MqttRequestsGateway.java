@@ -8,6 +8,9 @@ import br.edu.mqttchat.client.protocol.models.requests.ChatAcceptPayload;
 import br.edu.mqttchat.client.protocol.models.requests.ChatRejectPayload;
 import br.edu.mqttchat.client.protocol.models.requests.ChatRequestPayload;
 import br.edu.mqttchat.client.protocol.models.requests.EControlMessageType;
+import br.edu.mqttchat.client.protocol.models.requests.GroupAcceptData;
+import br.edu.mqttchat.client.protocol.models.requests.GroupJoinAcceptPayload;
+import br.edu.mqttchat.client.protocol.models.requests.GroupJoinRejectPayload;
 import br.edu.mqttchat.client.protocol.models.requests.GroupJoinRequestPayload;
 import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import br.edu.mqttchat.client.service.RequestService;
@@ -71,10 +74,13 @@ public final class MqttRequestsGateway extends BaseMqttTransport {
                     handleGroupJoinRequestMessage(payload_desc);
                 }
                 case GROUP_JOIN_ACCEPT -> {
-                    System.out.println("Request GROUP_JOIN_ACCEPT recebido - ainda não tratado");
+                    System.out.println("Request GROUP_JOIN_ACCEPT recebido");
+                    GroupJoinAcceptPayload payload_accept = deserialize(payload, GroupJoinAcceptPayload.class);
+                    handleGroupJoinAcceptMessage(payload_accept);
                 }
                 case GROUP_JOIN_REJECT -> {
-                    System.out.println("Request GROUP_JOIN_REJECT recebido - ainda não tratado");
+                    GroupJoinRejectPayload payload_reject = deserialize(payload, GroupJoinRejectPayload.class);
+                    handleGroupJoinRejectMessage(payload_reject);
                 }
                 default -> {
                     System.out.println(
@@ -97,12 +103,16 @@ public final class MqttRequestsGateway extends BaseMqttTransport {
         );
     }
 
-    private void handleGroupJoinAcceptMessage() {
-        
+    private void handleGroupJoinAcceptMessage(GroupJoinAcceptPayload payload) {
+        requestService.handleGroupJoinAccept(
+            payload.requestId(),
+            payload.data().groupId(),
+            payload.data().sessionTopic()
+        );
     }
 
-    private void handleGroupJoinRejectMessage() {
-        
+    private void handleGroupJoinRejectMessage(GroupJoinRejectPayload payload) {
+        requestService.handleGroupJoinReject(payload.requestId(), payload.data().groupId());
     }
 
     private void handleChatRequest(ChatRequestPayload payload) {

@@ -32,15 +32,18 @@ public final class RequestService {
 
     private final UserService userService;
     private final ChatService chatService;
+    private final GroupService groupService;
     private final MqttRequestPublisher requestPublisher;
     
     public RequestService(
         UserService userService,
         ChatService chatService,
+        GroupService groupService,
         MqttRequestPublisher requestPublisher
     )  {
         this.userService = userService;
         this.chatService = chatService;
+        this.groupService = groupService;
         this.requestPublisher = requestPublisher;
     }
 
@@ -133,6 +136,49 @@ public final class RequestService {
 
     }
 
+    public void handleGroupJoinAccept(
+        UUID requestId,
+        UUID groupId,
+        String groupConversationTopic
+    ) {
+        updateSentGroupJoinRequest(
+            requestId,
+            groupId,
+            ERequestStatus.ACCEPTED,
+            groupConversationTopic
+        );
+    }
+
+    public void handleGroupJoinReject(UUID requestId, UUID groupId) {
+        updateSentGroupJoinRequest(requestId, groupId, ERequestStatus.REJECTED, null);
+    }
+
+    private void updateSentGroupJoinRequest(
+        UUID requestId,
+        UUID groupId,
+        ERequestStatus status,
+        String sessionTopic
+    ) {
+        Platform.runLater(() -> {
+            for (int index = 0; index < sentRequests.size(); index++) {
+                BaseRequestModel request = sentRequests.get(index);
+                if (request instanceof GroupJoinRequestModel groupJoinRequest
+                    && groupJoinRequest.id().equals(requestId)
+                    && groupJoinRequest.groupId().equals(groupId)) {
+                    sentRequests.set(index, new GroupJoinRequestModel(
+                        groupJoinRequest.id(),
+                        groupJoinRequest.fromUserId(),
+                        groupJoinRequest.toUserId(),
+                        groupJoinRequest.groupId(),
+                        status,
+                        sessionTopic
+                    ));
+                    return;
+                }
+            }
+        });
+    }
+
 
     // Requests relacionados a grupos -------------------------------------------------------------
 
@@ -140,11 +186,24 @@ public final class RequestService {
      * Publica solicitação para entrada em um grupo
      * Válido apenas se o cliente conectado no momento não participa do grupo
      */
-    public void sendRequestGroupJoin(GroupModel group) {
+    public void sendGroupJoinRequest(GroupModel group) {
         UUID fromUserId = userService.connectedUser()
             .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"))
             .id();
-        requestPublisher.publishGroupJoinRequest(fromUserId, group.leader().id(), group.id());
+        UUID requestId = requestPublisher.publishGroupJoinRequest(
+            fromUserId,
+            group.leader().id(),
+            group.id()
+        );
+        GroupJoinRequestModel request = new GroupJoinRequestModel(
+            requestId,
+            fromUserId,
+            group.leader().id(),
+            group.id(),
+            ERequestStatus.PENDING,
+            null
+        );
+        Platform.runLater(() -> sentRequests.add(request));
     }
 
     /**
@@ -152,8 +211,45 @@ public final class RequestService {
      * Usado para aceitar solicitações externas de usuários de entrar em um grupo gerenciado pelo
      * usuário conectado atualmente
      */
-    public void sendGroupJoinAccept(GroupModel group) {
+    public void sendGroupJoinAccept(GroupModel group, UUID requestId) {
         // TODO Implementar
+        // Colocar estado da solicitação para aceita
+        GroupJoinRequestModel groupJoinRequest = findPendingReceiveGroupJoinRequest(requestId);
+        if (groupJoinRequest == null) {
+            return;
+        }
+        if (!group.id().equals(groupJoinRequest.groupId())) {
+            throw new IllegalArgumentException("Grupo da solicitação não corresponde ao grupo informado");
+        }
+        
+        UUID connectedUserId = userService.connectedUser()
+            .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"))
+            .id();
+        UserModel requestingUser = userService.users().stream()
+            .filter(user -> user.id().equals(groupJoinRequest.fromUserId()))
+            .findFirst()
+            .orElseThrow(() -> new IllegalStateException("Usuário solicitante não encontrado!"));
+        String groupConversationTopic = group.conversationId().toString();
+
+        // Incluir usuário na lista de membros do grupo
+        groupService.includeUserInGroup(requestingUser, group);
+        // republicar tópico global de grupos
+        // Publicar confirmação da solicitação
+        requestPublisher.publishGroupJoinAccept(
+            groupJoinRequest.id(),
+            groupJoinRequest.fromUserId(),
+            connectedUserId,
+            group.id(),
+            groupConversationTopic
+        );
+        receivedRequests.set(receivedRequests.indexOf(groupJoinRequest), new GroupJoinRequestModel(
+            groupJoinRequest.id(),
+            groupJoinRequest.fromUserId(),
+            groupJoinRequest.toUserId(),
+            groupJoinRequest.groupId(),
+            ERequestStatus.ACCEPTED,
+            groupConversationTopic
+        ));
     }
 
 
@@ -162,8 +258,56 @@ public final class RequestService {
      * Usado para rejeitar solicitações externas de usuários de entrar em um grupo gerenciado pelo
      * usuário conectado atualmente
      */
-    public void sendGroupJoinReject(GroupModel group) {
-        // TODO Implementar
+    public void sendGroupJoinReject(UUID requestId) {
+        GroupJoinRequestModel groupJoinRequest = findPendingReceiveGroupJoinRequest(requestId);
+        if (groupJoinRequest == null) {
+            return;
+        }
+        
+        UUID connectedUserId = userService.connectedUser()
+        .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"))
+        .id();
+        
+        // UUID requestId,
+        // UUID fromUserId,
+        // UUID toUserId,
+        // UUID groupId
+
+        // Chamar publicação da rejeição
+        requestPublisher.publishGroupJoinReject(
+            requestId, 
+            connectedUserId, 
+            groupJoinRequest.fromUserId(), 
+            groupJoinRequest.groupId()
+        );        
+        
+        // Colocar estado da solicitação para rejeitado
+        // receivedRequests.set(receivedRequests.indexOf(request), new ChatRequestModel(
+        //     request.id(),
+        //     request.fromUserId(),
+        //     request.toUserId(),
+        //     ERequestStatus.ACCEPTED,
+        //     conversationTopic
+        // ));
+
+    //         UUID id,
+    // UUID fromUserId,
+    // UUID toUserId,
+    // UUID groupId,
+    // ERequestStatus status,
+    // String sessionTopic
+
+        Platform.runLater(() -> {
+            receivedRequests.set(receivedRequests.indexOf(groupJoinRequest), new GroupJoinRequestModel(
+                groupJoinRequest.id(), 
+                groupJoinRequest.fromUserId(), 
+                groupJoinRequest.toUserId(), 
+                groupJoinRequest.groupId(), 
+                ERequestStatus.REJECTED, 
+                null
+            ));
+        });
+
     }
 
 
@@ -256,6 +400,17 @@ public final class RequestService {
                 && chat.status() == ERequestStatus.PENDING) {
                 return chat;
             }
+        }
+        return null;
+    }
+
+    private GroupJoinRequestModel findPendingReceiveGroupJoinRequest(UUID requestId) {
+        for (BaseRequestModel request : receivedRequests) {
+            if (
+                request instanceof GroupJoinRequestModel joinGroupReq && 
+                joinGroupReq.id().equals(requestId) &&
+                joinGroupReq.status() == ERequestStatus.PENDING
+            ) return joinGroupReq;
         }
         return null;
     }
@@ -366,6 +521,7 @@ public final class RequestService {
         });
     }
 
+    // TODO Mandar método para userService
     private String userName(UUID userId) {
         return userService.connectedUser()
             .filter(user -> user.id().equals(userId))
@@ -376,5 +532,7 @@ public final class RequestService {
                 .findFirst()
                 .orElse("Usuário desconhecido"));
     }
+
+    // private void sendGroupJoinReq
 
 }
