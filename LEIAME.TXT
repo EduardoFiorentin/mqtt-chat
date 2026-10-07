@@ -6,6 +6,7 @@ Eduardo Fiorentin
 Requisitos:
 - JDK 21 ou superior
 - Maven 3.8 ou superior
+- make
 - Docker, para executar o broker Mosquitto
 
 ---------------------------------------------------------------
