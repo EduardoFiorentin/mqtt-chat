@@ -67,7 +67,10 @@ public final class RequestService {
         return readOnlySentRequests;
     }
 
-
+    /**
+     * Verifica se o usuário conectado tem contato estabelecido com outro usuário com id dado
+     * @param otherUserId Id do usuário que será comparado  
+     */
     public Boolean hasEstablishedConversationWith(UUID otherUserId) {
         UUID connectedUserUuid = userService.connectedUser().orElseThrow().id();
 
@@ -83,6 +86,23 @@ public final class RequestService {
         .map(req -> (ChatRequestModel) req)
         .anyMatch(req -> isSamePair(req, connectedUserUuid, otherUserId));
 
+    }
+
+    /**
+     * Verifica se o usuário conectado tem solicitação pendente para se conectar com o usuário com id dado
+     * @param otherUserId Id do usuário que será comparado  
+     */
+    public Boolean hasRequestSendedToChatWith(UUID otherUserId) {
+        UUID connectedUserUuid = userService.connectedUser().orElseThrow().id();
+
+        return sentRequests.stream()
+        .filter(
+            req -> 
+                req instanceof ChatRequestModel && 
+                req.status() == ERequestStatus.PENDING
+        )
+        .map(req -> (ChatRequestModel) req)
+        .anyMatch(req -> isSamePair(req, connectedUserUuid, otherUserId));
     }
 
     private boolean isSamePair(

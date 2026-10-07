@@ -82,15 +82,20 @@ public final class UsersPanel implements Panel {
                 HBox.setHgrow(spacer, Priority.ALWAYS);
                 final Button requestConversation = new Button("Solicitar conversa");
                 
-                // if (requestService.hasEstablishedConversationWith(user.id())) {
-                //     requestConversation.setVisible(false);
-                //     requestConversation.setManaged(false);
-                // }
-                boolean conversationEstablished =
-                    requestService.hasEstablishedConversationWith(user.id());
+                if (requestService.hasEstablishedConversationWith(user.id())) {
+                    requestConversation.setVisible(false);
+                    requestConversation.setManaged(false);
+                }
+                if (requestService.hasRequestSendedToChatWith(user.id())) {
+                    requestConversation.setDisable(true);
+                    requestConversation.setText("Solicitação enviada...");
 
-                requestConversation.setVisible(!conversationEstablished);
-                requestConversation.setManaged(!conversationEstablished);
+                }
+                // boolean conversationEstablished =
+                //     requestService.hasEstablishedConversationWith(user.id());
+
+                // requestConversation.setVisible(!conversationEstablished);
+                // requestConversation.setManaged(!conversationEstablished);
 
                 requestConversation.setOnAction(event -> requestService.sendConversationRequest(user));
                 final HBox content = new HBox(8, indicator, name, status, spacer, requestConversation);
@@ -101,7 +106,8 @@ public final class UsersPanel implements Panel {
     }
 
     /**
-     * 
+     * Configura listners para atualizar renderização quando algo for alterado nas
+     * listas de requisições 
      */
     private void configureRequestListners() {
         final ListChangeListener<BaseRequestModel> refreshUsers = change -> usersView.refresh();
