@@ -30,7 +30,9 @@ public final class UserService {
     public void loadUsers() {
         users = FXCollections.observableArrayList(
             new UserModel(UUID.fromString("00000000-0000-0000-0000-000000000001"), "A", false),
-            new UserModel(UUID.fromString("00000000-0000-0000-0000-000000000002"), "B", false)
+            new UserModel(UUID.fromString("00000000-0000-0000-0000-000000000002"), "B", false),
+            new UserModel(UUID.fromString("00000000-0000-0000-0000-000000000003"), "C", false),
+            new UserModel(UUID.fromString("00000000-0000-0000-0000-000000000004"), "D", false)
         );
     
         // caso haja usuário conectado, a lista visível de usuários não inclui o mesmo

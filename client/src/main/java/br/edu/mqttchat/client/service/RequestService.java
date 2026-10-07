@@ -2,6 +2,7 @@ package br.edu.mqttchat.client.service;
 
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import br.edu.mqttchat.client.model.GroupModel;
 import br.edu.mqttchat.client.model.UserModel;
@@ -66,6 +67,34 @@ public final class RequestService {
         return readOnlySentRequests;
     }
 
+
+    public Boolean hasEstablishedConversationWith(UUID otherUserId) {
+        UUID connectedUserUuid = userService.connectedUser().orElseThrow().id();
+
+        return Stream.concat(
+            sentRequests.stream(), 
+            receivedRequests.stream()
+        )
+        .filter(
+            req -> 
+                req instanceof ChatRequestModel && 
+                req.status() == ERequestStatus.ACCEPTED
+        )
+        .map(req -> (ChatRequestModel) req)
+        .anyMatch(req -> isSamePair(req, connectedUserUuid, otherUserId));
+
+    }
+
+    private boolean isSamePair(
+        ChatRequestModel request,
+        UUID firstUserId,
+        UUID secondUserId
+    ) {
+        return (request.fromUserId().equals(firstUserId)
+                && request.toUserId().equals(secondUserId))
+            || (request.fromUserId().equals(secondUserId)
+                && request.toUserId().equals(firstUserId));
+    }
 
     /**
      * Computa solicitação recebida de entrada em grupo.
