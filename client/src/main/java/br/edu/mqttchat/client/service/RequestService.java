@@ -415,7 +415,8 @@ public final class RequestService {
     }
 
     /**
-     * Rejeita uma solicitação de início de conversa
+     * Rejeita uma solicitação de início de conversationId
+     * @param requestId 
     */
     public void sendConversationReject(UUID requestId) {
         // TODO Chamar a partir do botão de rejeição presente nas solicitações
@@ -442,6 +443,11 @@ public final class RequestService {
         ));
     }
 
+    /**
+     * Encontra um request de conversa específico ainda em estado pendente
+     * @param requestId Id do request a ser procurado
+     * @return Model do request pendente
+     */
     private ChatRequestModel findPendingReceivedChatRequest(UUID requestId) {
         for (BaseRequestModel request : receivedRequests) {
             if (request instanceof ChatRequestModel chat
@@ -453,6 +459,11 @@ public final class RequestService {
         return null;
     }
 
+    /**
+     * Encontra um request de entrada em grupo específico ainda em estado pendente
+     * @param requestId Id do request sendo procurado
+     * @return {@link GroupJoinRequestModel} modelo associado ao request encontrado ou null
+     */
     private GroupJoinRequestModel findPendingReceiveGroupJoinRequest(UUID requestId) {
         for (BaseRequestModel request : receivedRequests) {
             if (
@@ -465,7 +476,12 @@ public final class RequestService {
     }
 
 
-
+    /**
+     * Ponto de entrada para receber uma solicitação de
+     * conversa enviada por outra pessoa. 
+     * @param requestId Id da requisição que foi aceita
+     * @param fromUserId Id do usuário que enviou o convite
+     */
     public void handleChatRequest(UUID requestId, UUID fromUserId) {
         // inclui na lista de requests recebidos
         
