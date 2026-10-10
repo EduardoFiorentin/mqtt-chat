@@ -14,6 +14,7 @@ import br.edu.mqttchat.client.transport.gateways.MqttRequestsGateway;
 import br.edu.mqttchat.client.transport.gateways.MqttUsersGateway;
 import br.edu.mqttchat.client.transport.publishers.MqttGroupsPublisher;
 import br.edu.mqttchat.client.transport.publishers.MqttRequestPublisher;
+import br.edu.mqttchat.client.transport.publishers.MqttUsersPublisher;
 
 /** Ponto de composição da aplicação. */
 public final class App {
@@ -23,6 +24,7 @@ public final class App {
     private final GroupService groupService;
     
     private final MqttRequestPublisher requestPublisher;
+    private final MqttUsersPublisher usersPublisher;
 
     private final MessageDispatcher dispatcher;
     
@@ -39,6 +41,7 @@ public final class App {
         
         requestPublisher = new MqttRequestPublisher(transport);
         groupsPublisher = new MqttGroupsPublisher(transport);
+        usersPublisher = new MqttUsersPublisher(transport);
 
         chatService = new ChatService();
         userService = new UserService();
@@ -71,7 +74,7 @@ public final class App {
         chatMqtt.subscribeForUser(user.id());
         usersMqtt.subscribeUserControll(user.id());
         usersMqtt.subscribeForListenAllKnownUsersPresence();
-        usersMqtt.publishUserPresence(user.id(), true);
+        usersPublisher.publishUserPresence(user.id(), true);
         requestsMqtt.subscribeRequestsTopic();
         groupsMqtt.subscribeGroupsControllTopic();
     }
@@ -88,8 +91,8 @@ public final class App {
 
     public void stop() {
         userService.connectedUser().ifPresent(user -> {
-            if (usersMqtt != null) {
-                usersMqtt.publishUserPresence(user.id(), false);
+            if (usersPublisher != null) {
+                usersPublisher.publishUserPresence(user.id(), false);
             }
         });
         transport.disconnect();

@@ -42,11 +42,4 @@ public final class MqttUsersGateway extends BaseMqttTransport {
         }
     }
 
-    public void publishUserPresence(UUID userId, boolean online) {
-        UUID id = Objects.requireNonNull(userId, "userId não pode ser nulo");
-        mqtt.publish(MqttTopic.CONTROL_USERS.get(id),
-            serialize(new PresenceNotificationPayload(id, online)),
-            true
-        );
-    }
 }

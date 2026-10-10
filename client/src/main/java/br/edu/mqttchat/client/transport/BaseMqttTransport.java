@@ -41,13 +41,13 @@ public abstract class BaseMqttTransport {
     }
 
     protected final JsonNode readTree(String payload) {
-    try {
-        return objectMapper.readTree(payload);
-    } catch (JsonProcessingException exception) {
-        throw new IllegalArgumentException(
-            "Não foi possível desserializar o payload MQTT",
-            exception
-        );
+        try {
+            return objectMapper.readTree(payload);
+        } catch (JsonProcessingException exception) {
+            throw new IllegalArgumentException(
+                "Não foi possível desserializar o payload MQTT",
+                exception
+            );
+        }
     }
-}
 }
