@@ -1,5 +1,7 @@
 package br.edu.mqttchat.client.model;
 
+import java.util.UUID;
+
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
@@ -9,6 +11,7 @@ import javafx.collections.ObservableList;
  */
 public final class ConversationModel {
     private final String name;
+    private final UUID withUserId;
     private final String topic;
     private final ObservableList<MessageModel> messages = FXCollections.observableArrayList();
 
@@ -21,9 +24,10 @@ public final class ConversationModel {
      *
      * @param name nome visível da conversa
      */
-    public ConversationModel(String name, String topic) {
+    public ConversationModel(String name, String topic, UUID withUserId) {
         this.name = name;
         this.topic = topic;
+        this.withUserId = withUserId;
     }
 
     /**
@@ -40,6 +44,10 @@ public final class ConversationModel {
 
     public String topic() {
         return topic;
+    }
+
+    public UUID withUserID() {
+        return withUserId;
     }
 
     /**

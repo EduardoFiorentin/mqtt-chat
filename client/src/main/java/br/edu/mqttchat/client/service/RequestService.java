@@ -398,7 +398,7 @@ public final class RequestService {
         UUID connectedUserId = userService.connectedUser()
             .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"))
             .id();
-        String conversationTopic = chatService.createConversation(userName(request.fromUserId()));
+        String conversationTopic = chatService.createConversation(userName(request.fromUserId()), request.fromUserId());
         requestPublisher.publishConversationAccept(
             request.id(),
             connectedUserId,
@@ -555,7 +555,7 @@ public final class RequestService {
                         ERequestStatus.ACCEPTED,
                         conversationTopic
                     ));
-                    chatService.addConversation(conversationTopic, userName(chat.toUserId()));
+                    chatService.addConversation(conversationTopic, userName(chat.toUserId()), chat.toUserId());
                     return;
                 }
             }

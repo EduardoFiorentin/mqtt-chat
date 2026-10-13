@@ -1,6 +1,7 @@
 package br.edu.mqttchat.client.model;
 
 import java.time.Instant;
+import java.util.UUID;
 
 /**
  * Representa uma mensagem enviada no chat.
@@ -14,7 +15,7 @@ import java.time.Instant;
  * @see Instant
  * @since 0.1.0
  */
-public record MessageModel(String text, Instant createdAt) {
+public record MessageModel(UUID messageId, String text, Instant createdAt) {
     /**
      * Cria uma mensagem com texto e instante explícitos.
      *
@@ -38,6 +39,6 @@ public record MessageModel(String text, Instant createdAt) {
      * @param text conteúdo textual da mensagem
      */
     public MessageModel(String text) {
-        this(text, Instant.now());
+        this(UUID.randomUUID(), text, Instant.now());
     }
 }

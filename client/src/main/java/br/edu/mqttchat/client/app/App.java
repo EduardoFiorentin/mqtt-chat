@@ -12,6 +12,7 @@ import br.edu.mqttchat.client.transport.gateways.MqttChatGateway;
 import br.edu.mqttchat.client.transport.gateways.MqttGroupsGateway;
 import br.edu.mqttchat.client.transport.gateways.MqttRequestsGateway;
 import br.edu.mqttchat.client.transport.gateways.MqttUsersGateway;
+import br.edu.mqttchat.client.transport.publishers.MqttChatPublisher;
 import br.edu.mqttchat.client.transport.publishers.MqttGroupsPublisher;
 import br.edu.mqttchat.client.transport.publishers.MqttRequestPublisher;
 import br.edu.mqttchat.client.transport.publishers.MqttUsersPublisher;
@@ -25,6 +26,7 @@ public final class App {
     
     private final MqttRequestPublisher requestPublisher;
     private final MqttUsersPublisher usersPublisher;
+    private final MqttChatPublisher chatPublisher;
 
     private final MessageDispatcher dispatcher;
     
@@ -42,9 +44,10 @@ public final class App {
         requestPublisher = new MqttRequestPublisher(transport);
         groupsPublisher = new MqttGroupsPublisher(transport);
         usersPublisher = new MqttUsersPublisher(transport);
+        chatPublisher = new MqttChatPublisher(transport);
 
-        chatService = new ChatService();
         userService = new UserService();
+        chatService = new ChatService(chatPublisher, userService);
         groupService = new GroupService(userService, groupsPublisher);
         requestService = new RequestService(userService, chatService, groupService, requestPublisher);
         
@@ -60,6 +63,7 @@ public final class App {
         dispatcher.register(MqttTopic.CONTROL_GROUPS.get(), groupsMqtt::handleIncomingMessage);
         dispatcher.register(MqttTopic.CHAT_PERSONAL.get(), chatMqtt::handleIncomingMessage);
         dispatcher.register(MqttTopic.CHAT_GROUP.get(), groupsMqtt::handleIncomingMessage);
+        // TODO Ver essa duplicação
         dispatcher.register(MqttTopic.CONTROL_USER.get(), requestsMqtt::handleIncomingMessage);
     }
 

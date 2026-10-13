@@ -27,7 +27,8 @@ public final class MqttChatGateway extends BaseMqttTransport {
 
     /** Adapta uma mensagem privada MQTT para a operação de chat da aplicação. */
     public void handleIncomingMessage(String topic, String payload) {
+        System.out.println("[MqttChatGateway] Mensagem privada recebida - Tópico: " + topic);
         ChatMessagePayload message = deserialize(payload, ChatMessagePayload.class);
-        chatService.receivePrivateMessage(message.from(), message.text(), message.timestamp());
+        chatService.receivePrivateMessage(message.messageId(), message.fromUserId(), message.text(), message.timestamp());
     }
 }

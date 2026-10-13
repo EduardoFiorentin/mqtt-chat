@@ -4,7 +4,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record ChatMessagePayload(
-    UUID from,
+    UUID messageId,
+    UUID fromUserId,
     String text,
     Instant timestamp
 ) {}
