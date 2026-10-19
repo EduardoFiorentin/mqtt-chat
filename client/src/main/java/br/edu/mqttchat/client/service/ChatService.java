@@ -2,7 +2,9 @@ package br.edu.mqttchat.client.service;
 
 import java.time.Instant;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import br.edu.mqttchat.client.model.ConversationModel;
 import br.edu.mqttchat.client.model.MessageModel;
@@ -18,31 +20,49 @@ import javafx.collections.ObservableList;
  *
  */
 public final class ChatService {
+    @FunctionalInterface
+    public interface MessagePublisher {
+        void publish(String conversationTopic, String text, Instant timestamp);
+    }
+
+    private final MessagePublisher messagePublisher;
+    private final Set<String> pendingOutgoingMessages = ConcurrentHashMap.newKeySet();
     private final ObservableList<ConversationModel> conversations = FXCollections.observableArrayList(
         // new ConversationModel("Joao"),
         // new ConversationModel("Maria"),
         // new ConversationModel("Grupo MQTT")
     );
+    public ChatService() {
+        this((conversationTopic, text, timestamp) -> { });
+    }
 
-    
+    public ChatService(MessagePublisher messagePublisher) {
+        this.messagePublisher = Objects.requireNonNull(messagePublisher, "messagePublisher não pode ser nulo");
+    }
 
 
-    /**
-     * Recebe uma mensagem privada já interpretada pela camada de transporte.
-     *
-     * A inclusão da mensagem no histórico ainda não está implementada; por ora,
-     * preserva a notificação que já era exibida pelo serviço.
-     *
-     * @param fromUserId identificador de quem enviou a mensagem
-     * @param text conteúdo textual da mensagem
-     * @param timestamp instante em que a mensagem foi enviada
-     */
-    public void receivePrivateMessage(UUID fromUserId, String text, Instant timestamp) {
-        System.out.println("ChatService recebeu: " + text);
+    /** Recebe uma mensagem já convertida pela camada de transporte. */
+    public void receiveMessage(String conversationTopic, UUID fromUserId, String text, Instant timestamp) {
+        final String topic = Objects.requireNonNull(conversationTopic, "conversationTopic não pode ser nulo");
+        final UUID sender = Objects.requireNonNull(fromUserId, "fromUserId não pode ser nulo");
+        final String messageText = Objects.requireNonNull(text, "text não pode ser nulo");
+        final Instant messageTime = Objects.requireNonNull(timestamp, "timestamp não pode ser nulo");
 
-        // depois:
-        // salva no repository
-        // avisa a interface
+        if (pendingOutgoingMessages.remove(messageKey(topic, messageText, messageTime))) {
+            return;
+        }
+
+        Platform.runLater(() -> {
+            ConversationModel conversation = conversations.stream()
+                .filter(item -> item.topic().equals(topic))
+                .findFirst()
+                .orElseGet(() -> {
+                    ConversationModel created = new ConversationModel(sender.toString(), topic);
+                    conversations.add(created);
+                    return created;
+                });
+            conversation.addMessage(new MessageModel(messageText, messageTime));
+        });
     }
 
     /**
@@ -85,7 +105,21 @@ public final class ChatService {
      * @param text conteúdo textual digitado pelo usuário
      */
     public void addMessage(ConversationModel conversation, String text) {
-        final MessageModel message = new MessageModel(text);
+        Objects.requireNonNull(conversation, "conversation não pode ser nulo");
+        final String messageText = Objects.requireNonNull(text, "text não pode ser nulo");
+        final Instant messageTime = Instant.now();
+        pendingOutgoingMessages.add(messageKey(conversation.topic(), messageText, messageTime));
+        try {
+            messagePublisher.publish(conversation.topic(), messageText, messageTime);
+        } catch (RuntimeException exception) {
+            pendingOutgoingMessages.remove(messageKey(conversation.topic(), messageText, messageTime));
+            throw exception;
+        }
+        final MessageModel message = new MessageModel(messageText, messageTime);
         Platform.runLater(() -> conversation.addMessage(message));
+    }
+
+    private static String messageKey(String topic, String text, Instant timestamp) {
+        return topic + "\u0000" + text + "\u0000" + timestamp;
     }
 }

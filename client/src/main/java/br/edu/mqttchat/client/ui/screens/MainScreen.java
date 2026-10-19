@@ -38,7 +38,6 @@ import javafx.scene.layout.VBox;
  * Esta tela usa a estrutura comum de {@link BaseScreen} e decide qual conteúdo
  * central deve aparecer para cada combinação de menu geral e menu secundário.
  * Ela funciona como ponto de composição das áreas de usuários, contatos e grupos.
-
  */
 public final class MainScreen extends BaseScreen {
     private static final boolean SHOW_CONVERSATION_TOPIC = true;

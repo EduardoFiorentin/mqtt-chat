@@ -35,4 +35,10 @@ public enum MqttTopic {
             Objects.requireNonNull(value, "value não pode ser nulo")
         );
     }
+
+    public String getConversation(UUID firstUserId, UUID secondUserId) {
+        Objects.requireNonNull(firstUserId, "firstUserId não pode ser nulo");
+        Objects.requireNonNull(secondUserId, "secondUserId não pode ser nulo");
+        return PREFIX + path.formatted(UUID.randomUUID());
+    }
 }

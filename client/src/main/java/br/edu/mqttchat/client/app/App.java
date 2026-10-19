@@ -13,6 +13,7 @@ import br.edu.mqttchat.client.transport.gateways.MqttGroupsGateway;
 import br.edu.mqttchat.client.transport.gateways.MqttRequestsGateway;
 import br.edu.mqttchat.client.transport.gateways.MqttUsersGateway;
 import br.edu.mqttchat.client.transport.publishers.MqttGroupsPublisher;
+import br.edu.mqttchat.client.transport.publishers.MqttChatPublisher;
 import br.edu.mqttchat.client.transport.publishers.MqttRequestPublisher;
 import br.edu.mqttchat.client.transport.publishers.MqttUsersPublisher;
 
@@ -25,6 +26,7 @@ public final class App {
     
     private final MqttRequestPublisher requestPublisher;
     private final MqttUsersPublisher usersPublisher;
+    private final MqttChatPublisher chatPublisher;
 
     private final MessageDispatcher dispatcher;
     
@@ -40,15 +42,28 @@ public final class App {
         transport = new MqttGateway(dispatcher);
         
         requestPublisher = new MqttRequestPublisher(transport);
+        chatPublisher = new MqttChatPublisher(transport);
         groupsPublisher = new MqttGroupsPublisher(transport);
         usersPublisher = new MqttUsersPublisher(transport);
 
-        chatService = new ChatService();
         userService = new UserService();
+        chatService = new ChatService((conversationTopic, text, timestamp) -> chatPublisher.sendMessage(
+            conversationTopic,
+            userService.connectedUser()
+                .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"))
+                .id(),
+            text,
+            timestamp
+        ));
         groupService = new GroupService(userService, groupsPublisher);
-        requestService = new RequestService(userService, chatService, groupService, requestPublisher);
-        
         chatMqtt = new MqttChatGateway(transport, chatService);
+        requestService = new RequestService(
+            userService,
+            chatService,
+            groupService,
+            requestPublisher,
+            chatMqtt::subscribeForConversation
+        );
         usersMqtt = new MqttUsersGateway(transport, userService);
         groupsMqtt = new MqttGroupsGateway(transport, groupService);
         requestsMqtt = new MqttRequestsGateway(transport, userService, requestService);
@@ -71,7 +86,6 @@ public final class App {
         transport.connect(user.id());
 
         // Inscrições em tópicos de controle/acompanhamento/comunicação
-        chatMqtt.subscribeForUser(user.id());
         usersMqtt.subscribeUserControll(user.id());
         usersMqtt.subscribeForListenAllKnownUsersPresence();
         usersPublisher.publishUserPresence(user.id(), true);

@@ -1,10 +1,8 @@
 package br.edu.mqttchat.client.transport.gateways;
 
 import java.util.Objects;
-import java.util.UUID;
 
 import br.edu.mqttchat.client.protocol.models.ChatMessagePayload;
-import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import br.edu.mqttchat.client.service.ChatService;
 import br.edu.mqttchat.client.transport.BaseMqttTransport;
 import br.edu.mqttchat.client.transport.MqttGateway;
@@ -20,14 +18,13 @@ public final class MqttChatGateway extends BaseMqttTransport {
         this.chatService = Objects.requireNonNull(chatService, "chatService não pode ser nulo");
     }
 
-    public void subscribeForUser(UUID userId) {
-        UUID id = Objects.requireNonNull(userId, "userId não pode ser nulo");
-        mqtt.subscribe(MqttTopic.CHAT_PERSONAL.get(id));
+    public void subscribeForConversation(String conversationTopic) {
+        mqtt.subscribe(required(conversationTopic, "conversationTopic"));
     }
 
     /** Adapta uma mensagem privada MQTT para a operação de chat da aplicação. */
     public void handleIncomingMessage(String topic, String payload) {
         ChatMessagePayload message = deserialize(payload, ChatMessagePayload.class);
-        chatService.receivePrivateMessage(message.from(), message.text(), message.timestamp());
+        chatService.receiveMessage(topic, message.from(), message.text(), message.timestamp());
     }
 }

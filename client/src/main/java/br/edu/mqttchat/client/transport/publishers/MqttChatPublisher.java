@@ -5,7 +5,6 @@ import java.util.Objects;
 import java.util.UUID;
 
 import br.edu.mqttchat.client.protocol.models.ChatMessagePayload;
-import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import br.edu.mqttchat.client.transport.BaseMqttTransport;
 import br.edu.mqttchat.client.transport.MqttGateway;
 
@@ -15,16 +14,23 @@ public final class MqttChatPublisher extends BaseMqttTransport {
         super(mqtt);
     }
 
-    public void sendPrivateMessage(UUID fromUserId, UUID destinationUserId, String text) {
+    public void sendMessage(String conversationTopic, UUID fromUserId, String text) {
+        sendMessage(conversationTopic, fromUserId, text, Instant.now());
+    }
+
+    public void sendMessage(
+        String conversationTopic,
+        UUID fromUserId,
+        String text,
+        Instant timestamp
+    ) {
         ChatMessagePayload payload = new ChatMessagePayload(
             Objects.requireNonNull(fromUserId, "fromUserId não pode ser nulo"),
             Objects.requireNonNull(text, "text não pode ser nulo"),
-            Instant.now()
+            Objects.requireNonNull(timestamp, "timestamp não pode ser nulo")
         );
         mqtt.publish(
-            MqttTopic.CHAT_PERSONAL.get(
-                Objects.requireNonNull(destinationUserId, "destinationUserId não pode ser nulo")
-            ),
+            required(conversationTopic, "conversationTopic"),
             serialize(payload)
         );
     }
