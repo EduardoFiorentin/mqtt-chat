@@ -22,7 +22,8 @@ public class MqttGroupsPublisher extends BaseMqttTransport {
             group.name(),
             group.id(),
             group.leader().id(),
-            group.members().stream().map(member -> member.id()).toList()
+            group.members().stream().map(member -> member.id()).toList(),
+            group.conversationId()
         )).toList();
 
         mqtt.publish(MqttTopic.CONTROL_GROUPS.get(), serialize(payload), true);

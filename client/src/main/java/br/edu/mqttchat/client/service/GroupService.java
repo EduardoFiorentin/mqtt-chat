@@ -1,11 +1,12 @@
 package br.edu.mqttchat.client.service;
 
-import java.util.HashMap;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import br.edu.mqttchat.client.model.GroupModel;
 import br.edu.mqttchat.client.model.UserModel;
@@ -27,9 +28,25 @@ public final class GroupService {
     private final UserService userService;
     private final MqttGroupsPublisher groupsPublisher;
 
+    
+    // Chamada por notifyConversation quando um novo grupo chega
+    // e precisa ser notificado
+    private final Consumer<GroupModel> conversationHandler;
+
     public GroupService(UserService userService, MqttGroupsPublisher groupsPublisher) {
+        this(userService, groupsPublisher, group -> { });
+    }
+
+    public GroupService(
+        UserService userService,
+        MqttGroupsPublisher groupsPublisher,
+        Consumer<GroupModel> conversationHandler
+    ) {
         this.userService = Objects.requireNonNull(userService, "userService não pode ser nulo");
         this.groupsPublisher = groupsPublisher;
+        this.conversationHandler = Objects.requireNonNull(
+            conversationHandler, "conversationHandler não pode ser nulo"
+        );
     }
 
     /**
@@ -72,6 +89,7 @@ public final class GroupService {
         Platform.runLater(() -> {
             groups.add(group);
             groupsPublisher.publishGroups(List.copyOf(groups));
+            notifyConversation(group);
         });
 
         return true;
@@ -141,11 +159,14 @@ public final class GroupService {
                     // Encontra o conversationId correspondente a cada grupo
                     // - Se for novo, não existe ainda: cria um novo
                     // Se o grupo já existia: encontra o original e mantém
-                    conversationIds.computeIfAbsent(group.id(), ignored -> UUID.randomUUID())
+                    group.conversationId() != null
+                        ? group.conversationId()
+                        : conversationIds.computeIfAbsent(group.id(), ignored -> UUID.randomUUID())
                 ))
                 .toList();
 
             groups.setAll(updatedGroups);
+            updatedGroups.forEach(this::notifyConversation);
         });
     }
 
@@ -174,8 +195,9 @@ public final class GroupService {
                         group.memberIds().stream()
                             .map(userId -> knownUser(usersById, userId))
                             .toList(),
-                        current.conversationId()
+                        group.conversationId() != null ? group.conversationId() : current.conversationId()
                     ));
+                    notifyConversation(groups.get(index));
                     return;
                 }
             }
@@ -187,8 +209,9 @@ public final class GroupService {
                 group.memberIds().stream()
                     .map(userId -> knownUser(usersById, userId))
                     .toList(),
-                UUID.randomUUID()
+                group.conversationId() != null ? group.conversationId() : UUID.randomUUID()
             ));
+            notifyConversation(groups.get(groups.size() - 1));
         });
     }
 
@@ -203,7 +226,22 @@ public final class GroupService {
     /** 
      * Objeto de transferência de dados entre payload e service. 
     */
-    public record GroupData(String name, UUID id, UUID leaderId, List<UUID> memberIds) {
+    public record GroupData(
+        String name,
+        UUID id,
+        UUID leaderId,
+        List<UUID> memberIds,
+        UUID conversationId
+    ) {
+        public GroupData(
+            String name,
+            UUID id,
+            UUID leaderId,
+            List<UUID> memberIds
+        ) {
+            this(name, id, leaderId, memberIds, null);
+        }
+
         public GroupData {
             name = Objects.requireNonNull(name, "nome do grupo não pode ser nulo").trim();
             id = Objects.requireNonNull(id, "id do grupo não pode ser nulo");
@@ -260,6 +298,7 @@ public final class GroupService {
                     members,
                     current.conversationId()
                 ));
+                notifyConversation(groups.get(index));
                 groupsPublisher.publishGroups(List.copyOf(groups));
                 return;
             }
@@ -270,6 +309,12 @@ public final class GroupService {
             includeUser.run();
         } else {
             Platform.runLater(includeUser);
+        }
+    }
+
+    private void notifyConversation(GroupModel group) {
+        if (currentUserIsMember(group)) {
+            conversationHandler.accept(group);
         }
     }
 }

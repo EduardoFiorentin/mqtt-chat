@@ -284,7 +284,7 @@ public final class RequestService {
             .filter(user -> user.id().equals(groupJoinRequest.fromUserId()))
             .findFirst()
             .orElseThrow(() -> new IllegalStateException("Usuário solicitante não encontrado!"));
-        String groupConversationTopic = group.conversationId().toString();
+        String groupConversationTopic = requestPublisher.groupConversationTopic(group.conversationId());
 
         // Incluir usuário na lista de membros do grupo
         groupService.includeUserInGroup(requestingUser, group);

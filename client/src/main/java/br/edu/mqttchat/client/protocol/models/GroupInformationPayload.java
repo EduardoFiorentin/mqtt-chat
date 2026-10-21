@@ -9,5 +9,15 @@ public record GroupInformationPayload(
     String groupName,
     UUID groupId,
     UUID leaderId,
-    List<UUID> membersId
-){}
+    List<UUID> membersId,
+    UUID conversationId
+) {
+    public GroupInformationPayload(
+        String groupName,
+        UUID groupId,
+        UUID leaderId,
+        List<UUID> membersId
+    ) {
+        this(groupName, groupId, leaderId, membersId, null);
+    }
+}

@@ -47,16 +47,9 @@ public final class App {
         usersPublisher = new MqttUsersPublisher(transport);
 
         userService = new UserService();
-        chatService = new ChatService((conversationTopic, text, timestamp) -> chatPublisher.sendMessage(
-            conversationTopic,
-            userService.connectedUser()
-                .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"))
-                .id(),
-            text,
-            timestamp
-        ));
-        groupService = new GroupService(userService, groupsPublisher);
+        chatService = new ChatService(chatPublisher::sendMessage);
         chatMqtt = new MqttChatGateway(transport, chatService);
+        groupService = new GroupService(userService, groupsPublisher, chatMqtt::setupGroupConversation);
         requestService = new RequestService(
             userService,
             chatService,
@@ -74,7 +67,7 @@ public final class App {
         dispatcher.register(MqttTopic.CONTROL_USERS.get(), usersMqtt::handleIncomingMessage);
         dispatcher.register(MqttTopic.CONTROL_GROUPS.get(), groupsMqtt::handleIncomingMessage);
         dispatcher.register(MqttTopic.CHAT_PERSONAL.get(), chatMqtt::handleIncomingMessage);
-        dispatcher.register(MqttTopic.CHAT_GROUP.get(), groupsMqtt::handleIncomingMessage);
+        dispatcher.register(MqttTopic.CHAT_GROUP.get(), chatMqtt::handleIncomingMessage);
         dispatcher.register(MqttTopic.CONTROL_USER.get(), requestsMqtt::handleIncomingMessage);
     }
 
@@ -84,6 +77,7 @@ public final class App {
 
         // abre conexão com broker 
         transport.connect(user.id());
+        chatPublisher.configureUser(user.id());
 
         // Inscrições em tópicos de controle/acompanhamento/comunicação
         usersMqtt.subscribeUserControll(user.id());

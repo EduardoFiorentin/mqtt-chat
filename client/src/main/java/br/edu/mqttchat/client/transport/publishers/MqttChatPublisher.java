@@ -10,8 +10,23 @@ import br.edu.mqttchat.client.transport.MqttGateway;
 
 /** Publica mensagens de chats pessoais (1x1). */
 public final class MqttChatPublisher extends BaseMqttTransport {
+    private UUID currentUserId;
+
     public MqttChatPublisher(MqttGateway mqtt) {
         super(mqtt);
+    }
+
+    public void configureUser(UUID userId) {
+        currentUserId = Objects.requireNonNull(userId, "userId não pode ser nulo");
+    }
+
+    public void sendMessage(String conversationTopic, String text, Instant timestamp) {
+        sendMessage(
+            conversationTopic,
+            Objects.requireNonNull(currentUserId, "usuário do publisher não foi configurado"),
+            text,
+            timestamp
+        );
     }
 
     public void sendMessage(String conversationTopic, UUID fromUserId, String text) {

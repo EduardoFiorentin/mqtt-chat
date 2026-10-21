@@ -82,6 +82,10 @@ public final class MqttRequestPublisher extends BaseMqttTransport {
         return MqttTopic.CHAT_PERSONAL.getConversation(firstUserId, secondUserId);
     }
 
+    public String groupConversationTopic(UUID conversationId) {
+        return MqttTopic.CHAT_GROUP.get(conversationId);
+    }
+
     public UUID publishConversationRequest(UUID sendRequestToUserId, UUID fromUserId) {
         UUID requestId = UUID.randomUUID();
         ChatRequestPayload payload = new ChatRequestPayload(requestId, fromUserId);
