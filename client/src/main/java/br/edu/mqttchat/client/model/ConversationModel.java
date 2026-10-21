@@ -8,7 +8,7 @@ import javafx.collections.ObservableList;
  *
  */
 public final class ConversationModel {
-    private final String name;
+    private String name;
     private final String topic;
     private final ObservableList<MessageModel> messages = FXCollections.observableArrayList();
 
@@ -36,6 +36,11 @@ public final class ConversationModel {
      */
     public String name() {
         return name;
+    }
+
+    /** Atualiza o nome visível da conversa sem alterar seu tópico ou histórico. */
+    public void rename(String name) {
+        this.name = name;
     }
 
     public String topic() {

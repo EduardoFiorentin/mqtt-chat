@@ -88,12 +88,17 @@ public final class ChatService {
     /** Adiciona a conversa criada para o tópico de sessão informado. */
     public void addConversation(String conversationTopic, String conversationName) {
         final String topic = Objects.requireNonNull(conversationTopic, "conversationTopic não pode ser nulo");
+        final String name = Objects.requireNonNull(conversationName, "conversationName não pode ser nulo");
         Platform.runLater(() -> {
-            boolean alreadyExists = conversations.stream()
-                .anyMatch(conversation -> conversation.topic().equals(topic));
-            if (!alreadyExists) {
-                conversations.add(new ConversationModel(conversationName, topic));
+            for (int index = 0; index < conversations.size(); index++) {
+                ConversationModel conversation = conversations.get(index);
+                if (conversation.topic().equals(topic)) {
+                    conversation.rename(name);
+                    conversations.set(index, conversation);
+                    return;
+                }
             }
+            conversations.add(new ConversationModel(name, topic));
         });
     }
 
