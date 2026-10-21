@@ -22,6 +22,7 @@ import javafx.collections.ObservableList;
 public final class ChatService {
     @FunctionalInterface
     public interface MessagePublisher {
+        /** Publica uma mensagem já preparada pelo serviço de chat. */
         void publish(String conversationTopic, String text, Instant timestamp);
     }
 
@@ -32,16 +33,26 @@ public final class ChatService {
         // new ConversationModel("Maria"),
         // new ConversationModel("Grupo MQTT")
     );
+    /** Cria o serviço sem publicação externa, útil para uso local ou testes. */
     public ChatService() {
         this((conversationTopic, text, timestamp) -> { });
     }
 
+    /** Cria o serviço usando o publicador fornecido pela composição da aplicação. */
     public ChatService(MessagePublisher messagePublisher) {
         this.messagePublisher = Objects.requireNonNull(messagePublisher, "messagePublisher não pode ser nulo");
     }
 
 
-    /** Recebe uma mensagem já convertida pela camada de transporte. */
+    /**
+     * Recebe uma mensagem já convertida pela camada de transporte e a adiciona
+     * à conversa correspondente.
+     *
+     * @param conversationTopic tópico da conversa que recebeu a mensagem
+     * @param fromUserId usuário que enviou a mensagem
+     * @param text conteúdo da mensagem
+     * @param timestamp instante registrado no payload
+     */
     public void receiveMessage(String conversationTopic, UUID fromUserId, String text, Instant timestamp) {
         final String topic = Objects.requireNonNull(conversationTopic, "conversationTopic não pode ser nulo");
         final UUID sender = Objects.requireNonNull(fromUserId, "fromUserId não pode ser nulo");
@@ -103,6 +114,7 @@ public final class ChatService {
      *
      * @param conversation conversa que receberá a mensagem
      * @param text conteúdo textual digitado pelo usuário
+     * @throws RuntimeException se a publicação da mensagem falhar
      */
     public void addMessage(ConversationModel conversation, String text) {
         Objects.requireNonNull(conversation, "conversation não pode ser nulo");

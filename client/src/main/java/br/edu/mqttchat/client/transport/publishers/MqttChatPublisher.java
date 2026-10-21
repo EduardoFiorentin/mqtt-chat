@@ -8,18 +8,21 @@ import br.edu.mqttchat.client.protocol.models.ChatMessagePayload;
 import br.edu.mqttchat.client.transport.BaseMqttTransport;
 import br.edu.mqttchat.client.transport.MqttGateway;
 
-/** Publica mensagens de chats pessoais (1x1). */
+/** Publica mensagens de conversas pessoais e em grupo. */
 public final class MqttChatPublisher extends BaseMqttTransport {
     private UUID currentUserId;
 
+    /** Cria o publisher usando o transporte MQTT informado. */
     public MqttChatPublisher(MqttGateway mqtt) {
         super(mqtt);
     }
 
+    /** Define o usuário usado como remetente nas publicações da sessão atual. */
     public void configureUser(UUID userId) {
         currentUserId = Objects.requireNonNull(userId, "userId não pode ser nulo");
     }
 
+    /** Publica uma mensagem usando o usuário configurado no publisher. */
     public void sendMessage(String conversationTopic, String text, Instant timestamp) {
         sendMessage(
             conversationTopic,
@@ -29,10 +32,12 @@ public final class MqttChatPublisher extends BaseMqttTransport {
         );
     }
 
+    /** Publica uma mensagem usando explicitamente o usuário remetente. */
     public void sendMessage(String conversationTopic, UUID fromUserId, String text) {
         sendMessage(conversationTopic, fromUserId, text, Instant.now());
     }
 
+    /** Serializa e publica uma mensagem no tópico de conversa informado. */
     public void sendMessage(
         String conversationTopic,
         UUID fromUserId,

@@ -37,6 +37,14 @@ public final class GroupService {
         this(userService, groupsPublisher, group -> { });
     }
 
+    /**
+     * Cria o serviço de grupos e define a ação executada quando uma conversa de
+     * grupo fica disponível para o usuário conectado.
+     *
+     * @param userService serviço que informa o usuário conectado e os usuários conhecidos
+     * @param groupsPublisher publisher responsável pelo snapshot dos grupos
+     * @param conversationHandler ação de preparação da conversa do grupo
+     */
     public GroupService(
         UserService userService,
         MqttGroupsPublisher groupsPublisher,
@@ -233,6 +241,7 @@ public final class GroupService {
         List<UUID> memberIds,
         UUID conversationId
     ) {
+        /** Cria os dados de um grupo sem tópico de conversa informado. */
         public GroupData(
             String name,
             UUID id,

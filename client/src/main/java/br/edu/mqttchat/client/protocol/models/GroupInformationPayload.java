@@ -12,6 +12,7 @@ public record GroupInformationPayload(
     List<UUID> membersId,
     UUID conversationId
 ) {
+    /** Cria um payload legado sem identificador de conversa informado. */
     public GroupInformationPayload(
         String groupName,
         UUID groupId,

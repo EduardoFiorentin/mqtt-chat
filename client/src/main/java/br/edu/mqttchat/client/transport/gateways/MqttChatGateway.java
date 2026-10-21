@@ -11,26 +11,30 @@ import br.edu.mqttchat.client.transport.BaseMqttTransport;
 import br.edu.mqttchat.client.transport.MqttGateway;
 
 /**
- * Cuida da inscrição, envio e recebimento de mensagens provenientes de chats pessoais (1x1)
+ * Cuida da inscrição e do recebimento de mensagens de conversas pessoais e em grupo.
  */
 public final class MqttChatGateway extends BaseMqttTransport {
     private final ChatService chatService;
 
+    /** Cria o gateway com o transporte MQTT e o serviço de chat. */
     public MqttChatGateway(MqttGateway mqtt, ChatService chatService) {
         super(mqtt);
         this.chatService = Objects.requireNonNull(chatService, "chatService não pode ser nulo");
     }
 
+    /** Inscreve o cliente no tópico de uma conversa ativa. */
     public void subscribeForConversation(String conversationTopic) {
         mqtt.subscribe(required(conversationTopic, "conversationTopic"));
     }
 
+    /** Retorna o tópico MQTT associado à conversa de um grupo. */
     public String groupConversationTopic(UUID conversationId) {
         return MqttTopic.CHAT_GROUP.get(
             Objects.requireNonNull(conversationId, "conversationId não pode ser nulo")
         );
     }
 
+    /** Registra a conversa do grupo e inscreve o cliente no tópico correspondente. */
     public void setupGroupConversation(GroupModel group) {
         GroupModel currentGroup = Objects.requireNonNull(group, "group não pode ser nulo");
         String conversationTopic = groupConversationTopic(currentGroup.conversationId());
@@ -38,7 +42,7 @@ public final class MqttChatGateway extends BaseMqttTransport {
         subscribeForConversation(conversationTopic);
     }
 
-    /** Adapta uma mensagem privada MQTT para a operação de chat da aplicação. */
+    /** Adapta uma mensagem MQTT para a operação de chat da aplicação. */
     public void handleIncomingMessage(String topic, String payload) {
         ChatMessagePayload message = deserialize(payload, ChatMessagePayload.class);
         chatService.receiveMessage(topic, message.from(), message.text(), message.timestamp());
