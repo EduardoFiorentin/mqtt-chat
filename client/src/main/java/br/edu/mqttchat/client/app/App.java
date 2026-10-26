@@ -12,8 +12,8 @@ import br.edu.mqttchat.client.transport.gateways.MqttChatGateway;
 import br.edu.mqttchat.client.transport.gateways.MqttGroupsGateway;
 import br.edu.mqttchat.client.transport.gateways.MqttRequestsGateway;
 import br.edu.mqttchat.client.transport.gateways.MqttUsersGateway;
-import br.edu.mqttchat.client.transport.publishers.MqttChatPublisher;
 import br.edu.mqttchat.client.transport.publishers.MqttGroupsPublisher;
+import br.edu.mqttchat.client.transport.publishers.MqttChatPublisher;
 import br.edu.mqttchat.client.transport.publishers.MqttRequestPublisher;
 import br.edu.mqttchat.client.transport.publishers.MqttUsersPublisher;
 
@@ -42,16 +42,21 @@ public final class App {
         transport = new MqttGateway(dispatcher);
         
         requestPublisher = new MqttRequestPublisher(transport);
+        chatPublisher = new MqttChatPublisher(transport);
         groupsPublisher = new MqttGroupsPublisher(transport);
         usersPublisher = new MqttUsersPublisher(transport);
-        chatPublisher = new MqttChatPublisher(transport);
 
         userService = new UserService();
-        chatService = new ChatService(chatPublisher, userService);
-        groupService = new GroupService(userService, groupsPublisher);
-        requestService = new RequestService(userService, chatService, groupService, requestPublisher);
-        
+        chatService = new ChatService(chatPublisher::sendMessage);
         chatMqtt = new MqttChatGateway(transport, chatService);
+        groupService = new GroupService(userService, groupsPublisher, chatMqtt::setupGroupConversation);
+        requestService = new RequestService(
+            userService,
+            chatService,
+            groupService,
+            requestPublisher,
+            chatMqtt::subscribeForConversation
+        );
         usersMqtt = new MqttUsersGateway(transport, userService);
         groupsMqtt = new MqttGroupsGateway(transport, groupService);
         requestsMqtt = new MqttRequestsGateway(transport, userService, requestService);
@@ -62,8 +67,7 @@ public final class App {
         dispatcher.register(MqttTopic.CONTROL_USERS.get(), usersMqtt::handleIncomingMessage);
         dispatcher.register(MqttTopic.CONTROL_GROUPS.get(), groupsMqtt::handleIncomingMessage);
         dispatcher.register(MqttTopic.CHAT_PERSONAL.get(), chatMqtt::handleIncomingMessage);
-        dispatcher.register(MqttTopic.CHAT_GROUP.get(), groupsMqtt::handleIncomingMessage);
-        // TODO Ver essa duplicação
+        dispatcher.register(MqttTopic.CHAT_GROUP.get(), chatMqtt::handleIncomingMessage);
         dispatcher.register(MqttTopic.CONTROL_USER.get(), requestsMqtt::handleIncomingMessage);
     }
 
@@ -73,9 +77,9 @@ public final class App {
 
         // abre conexão com broker 
         transport.connect(user.id());
+        chatPublisher.configureUser(user.id());
 
         // Inscrições em tópicos de controle/acompanhamento/comunicação
-        chatMqtt.subscribeForUser(user.id());
         usersMqtt.subscribeUserControll(user.id());
         usersMqtt.subscribeForListenAllKnownUsersPresence();
         usersPublisher.publishUserPresence(user.id(), true);

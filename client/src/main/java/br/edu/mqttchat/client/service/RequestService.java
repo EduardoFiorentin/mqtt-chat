@@ -3,6 +3,7 @@ package br.edu.mqttchat.client.service;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Stream;
+import java.util.function.Consumer;
 
 import br.edu.mqttchat.client.model.GroupModel;
 import br.edu.mqttchat.client.model.UserModel;
@@ -35,17 +36,22 @@ public final class RequestService {
     private final ChatService chatService;
     private final GroupService groupService;
     private final MqttRequestPublisher requestPublisher;
+    private final Consumer<String> conversationSubscriber;
     
     public RequestService(
         UserService userService,
         ChatService chatService,
         GroupService groupService,
-        MqttRequestPublisher requestPublisher
+        MqttRequestPublisher requestPublisher,
+        Consumer<String> conversationSubscriber
     )  {
         this.userService = userService;
         this.chatService = chatService;
         this.groupService = groupService;
         this.requestPublisher = requestPublisher;
+        this.conversationSubscriber = Objects.requireNonNull(
+            conversationSubscriber, "conversationSubscriber não pode ser nulo"
+        );
     }
 
 
@@ -278,7 +284,7 @@ public final class RequestService {
             .filter(user -> user.id().equals(groupJoinRequest.fromUserId()))
             .findFirst()
             .orElseThrow(() -> new IllegalStateException("Usuário solicitante não encontrado!"));
-        String groupConversationTopic = group.conversationId().toString();
+        String groupConversationTopic = requestPublisher.groupConversationTopic(group.conversationId());
 
         // Incluir usuário na lista de membros do grupo
         groupService.includeUserInGroup(requestingUser, group);
@@ -398,7 +404,11 @@ public final class RequestService {
         UUID connectedUserId = userService.connectedUser()
             .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"))
             .id();
-        String conversationTopic = chatService.createConversation(userName(request.fromUserId()), request.fromUserId());
+        String conversationTopic = requestPublisher.createConversationTopic(
+            request.fromUserId(), connectedUserId
+        );
+        chatService.addConversation(conversationTopic, userName(request.fromUserId()));
+        conversationSubscriber.accept(conversationTopic);
         requestPublisher.publishConversationAccept(
             request.id(),
             connectedUserId,
@@ -555,7 +565,8 @@ public final class RequestService {
                         ERequestStatus.ACCEPTED,
                         conversationTopic
                     ));
-                    chatService.addConversation(conversationTopic, userName(chat.toUserId()), chat.toUserId());
+                    chatService.addConversation(conversationTopic, userName(chat.toUserId()));
+                    conversationSubscriber.accept(conversationTopic);
                     return;
                 }
             }

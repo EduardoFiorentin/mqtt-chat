@@ -3,6 +3,7 @@ package br.edu.mqttchat.client.transport.gateways;
 import java.util.Objects;
 import java.util.UUID;
 
+import br.edu.mqttchat.client.model.GroupModel;
 import br.edu.mqttchat.client.protocol.models.ChatMessagePayload;
 import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import br.edu.mqttchat.client.service.ChatService;
@@ -10,25 +11,41 @@ import br.edu.mqttchat.client.transport.BaseMqttTransport;
 import br.edu.mqttchat.client.transport.MqttGateway;
 
 /**
- * Cuida da inscrição, envio e recebimento de mensagens provenientes de chats pessoais (1x1)
+ * Cuida da inscrição e do recebimento de mensagens de conversas pessoais e em grupo.
  */
 public final class MqttChatGateway extends BaseMqttTransport {
     private final ChatService chatService;
 
+    /** Cria o gateway com o transporte MQTT e o serviço de chat. */
     public MqttChatGateway(MqttGateway mqtt, ChatService chatService) {
         super(mqtt);
         this.chatService = Objects.requireNonNull(chatService, "chatService não pode ser nulo");
     }
 
-    public void subscribeForUser(UUID userId) {
-        UUID id = Objects.requireNonNull(userId, "userId não pode ser nulo");
-        mqtt.subscribe(MqttTopic.CHAT_PERSONAL.get(id));
+    /** Inscreve o cliente no tópico de uma conversa ativa. */
+    public void subscribeForConversation(String conversationTopic) {
+        mqtt.subscribe(required(conversationTopic, "conversationTopic"));
     }
 
-    /** Adapta uma mensagem privada MQTT para a operação de chat da aplicação. */
+    /** Retorna o tópico MQTT associado à conversa de um grupo. */
+    public String groupConversationTopic(UUID conversationId) {
+        return MqttTopic.CHAT_GROUP.get(
+            Objects.requireNonNull(conversationId, "conversationId não pode ser nulo")
+        );
+    }
+
+    /** Registra a conversa do grupo e inscreve o cliente no tópico correspondente. */
+    public void setupGroupConversation(GroupModel group) {
+        GroupModel currentGroup = Objects.requireNonNull(group, "group não pode ser nulo");
+        String conversationTopic = groupConversationTopic(currentGroup.conversationId());
+        chatService.addConversation(conversationTopic, currentGroup.name());
+        subscribeForConversation(conversationTopic);
+    }
+
+    /** Adapta uma mensagem MQTT para a operação de chat da aplicação. */
     public void handleIncomingMessage(String topic, String payload) {
-        System.out.println("[MqttChatGateway] Mensagem privada recebida - Tópico: " + topic);
         ChatMessagePayload message = deserialize(payload, ChatMessagePayload.class);
-        chatService.receivePrivateMessage(message.messageId(), message.fromUserId(), message.text(), message.timestamp());
+        UUID messageId = message.messageId() != null ? message.messageId() : UUID.randomUUID();
+        chatService.receiveMessage(topic, messageId, message.from(), message.text(), message.timestamp());
     }
 }

@@ -8,29 +8,53 @@ import br.edu.mqttchat.client.protocol.models.ChatMessagePayload;
 import br.edu.mqttchat.client.transport.BaseMqttTransport;
 import br.edu.mqttchat.client.transport.MqttGateway;
 
-/** Publica mensagens de chats pessoais (1x1). */
+/** Publica mensagens de conversas pessoais e em grupo. */
 public final class MqttChatPublisher extends BaseMqttTransport {
+    private UUID currentUserId;
+
+    /** Cria o publisher usando o transporte MQTT informado. */
     public MqttChatPublisher(MqttGateway mqtt) {
         super(mqtt);
     }
 
-    public void sendPrivateMessage(String conversationTopic, String text, UUID fromUserId) {
-        ChatMessagePayload payload = new ChatMessagePayload(
-            UUID.randomUUID(),
-            Objects.requireNonNull(fromUserId, "fromUserId não pode ser nulo"),
-            Objects.requireNonNull(text, "text não pode ser nulo"),
-            Instant.now()
-        );
-        mqtt.publish(
+    /** Define o usuário usado como remetente nas publicações da sessão atual. */
+    public void configureUser(UUID userId) {
+        currentUserId = Objects.requireNonNull(userId, "userId não pode ser nulo");
+    }
+
+    /** Publica uma mensagem usando o usuário configurado no publisher. */
+    public void sendMessage(String conversationTopic, UUID messageId, String text, Instant timestamp) {
+        sendMessage(
             conversationTopic,
-            serialize(payload),
-            1
+            messageId,
+            Objects.requireNonNull(currentUserId, "usuário do publisher não foi configurado"),
+            text,
+            timestamp
         );
     }
 
-    public void subscribeConversationTopic(String conversationTopic) {
-        final String topic = Objects.requireNonNull(conversationTopic, "conversationTopic não pode ser nulo");
-        System.out.println("[MqttChatPublisher] Inscrevendo em tópico de conversa: " + topic.toString());
-        mqtt.subscribe(topic);
+    /** Publica uma mensagem usando explicitamente o usuário remetente. */
+    public void sendMessage(String conversationTopic, UUID fromUserId, String text) {
+        sendMessage(conversationTopic, UUID.randomUUID(), fromUserId, text, Instant.now());
+    }
+
+    /** Serializa e publica uma mensagem no tópico de conversa informado. */
+    public void sendMessage(
+        String conversationTopic,
+        UUID messageId,
+        UUID fromUserId,
+        String text,
+        Instant timestamp
+    ) {
+        ChatMessagePayload payload = new ChatMessagePayload(
+            Objects.requireNonNull(messageId, "messageId não pode ser nulo"),
+            Objects.requireNonNull(fromUserId, "fromUserId não pode ser nulo"),
+            Objects.requireNonNull(text, "text não pode ser nulo"),
+            Objects.requireNonNull(timestamp, "timestamp não pode ser nulo")
+        );
+        mqtt.publish(
+            required(conversationTopic, "conversationTopic"),
+            serialize(payload)
+        );
     }
 }

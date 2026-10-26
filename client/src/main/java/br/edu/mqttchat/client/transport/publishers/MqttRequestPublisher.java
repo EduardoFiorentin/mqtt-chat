@@ -78,6 +78,16 @@ public final class MqttRequestPublisher extends BaseMqttTransport {
 
     // métodos relacionados a mensagens 1x1 -------------------------------------------------------
 
+    /** Cria o tópico único de uma conversa pessoal. */
+    public String createConversationTopic(UUID firstUserId, UUID secondUserId) {
+        return MqttTopic.CHAT_PERSONAL.getConversation(firstUserId, secondUserId);
+    }
+
+    /** Retorna o tópico MQTT fixo associado à conversa de um grupo. */
+    public String groupConversationTopic(UUID conversationId) {
+        return MqttTopic.CHAT_GROUP.get(conversationId);
+    }
+
     public UUID publishConversationRequest(UUID sendRequestToUserId, UUID fromUserId) {
         UUID requestId = UUID.randomUUID();
         ChatRequestPayload payload = new ChatRequestPayload(requestId, fromUserId);

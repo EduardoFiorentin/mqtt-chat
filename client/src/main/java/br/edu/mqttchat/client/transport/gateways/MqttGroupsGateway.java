@@ -45,7 +45,8 @@ public final class MqttGroupsGateway extends BaseMqttTransport {
             group.groupName(),
             group.groupId(),
             group.leaderId(),
-            group.membersId()
+            group.membersId(),
+            group.conversationId()
         );
     }
 

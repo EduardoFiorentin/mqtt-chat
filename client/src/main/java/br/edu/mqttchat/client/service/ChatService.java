@@ -2,14 +2,12 @@ package br.edu.mqttchat.client.service;
 
 import java.time.Instant;
 import java.util.Objects;
-import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
-
+import java.util.concurrent.ConcurrentHashMap;
 
 import br.edu.mqttchat.client.model.ConversationModel;
 import br.edu.mqttchat.client.model.MessageModel;
-import br.edu.mqttchat.client.protocol.topics.MqttTopic;
-import br.edu.mqttchat.client.transport.publishers.MqttChatPublisher;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -22,48 +20,62 @@ import javafx.collections.ObservableList;
  *
  */
 public final class ChatService {
+    @FunctionalInterface
+    public interface MessagePublisher {
+        /** Publica uma mensagem já preparada pelo serviço de chat. */
+        void publish(String conversationTopic, UUID messageId, String text, Instant timestamp);
+    }
+
+    private final MessagePublisher messagePublisher;
+    private final Set<String> pendingOutgoingMessages = ConcurrentHashMap.newKeySet();
     private final ObservableList<ConversationModel> conversations = FXCollections.observableArrayList(
         // new ConversationModel("Joao"),
         // new ConversationModel("Maria"),
         // new ConversationModel("Grupo MQTT")
-    ); 
-
-    private final MqttChatPublisher chatPublisher;
-    private final UserService userService;
-
-    public ChatService(MqttChatPublisher chatPublisher, UserService userService) {
-        this.chatPublisher = chatPublisher;
-        this.userService = userService;
+    );
+    /** Cria o serviço sem publicação externa, útil para uso local ou testes. */
+    public ChatService() {
+        this((conversationTopic, messageId, text, timestamp) -> { });
     }
+
+    /** Cria o serviço usando o publicador fornecido pela composição da aplicação. */
+    public ChatService(MessagePublisher messagePublisher) {
+        this.messagePublisher = Objects.requireNonNull(messagePublisher, "messagePublisher não pode ser nulo");
+    }
+
 
     /**
-     * Recebe uma mensagem privada já interpretada pela camada de transporte.
+     * Recebe uma mensagem já convertida pela camada de transporte e a adiciona
+     * à conversa correspondente.
      *
-     * A inclusão da mensagem no histórico ainda não está implementada; por ora,
-     * preserva a notificação que já era exibida pelo serviço.
-     *
+     * @param conversationTopic tópico da conversa que recebeu a mensagem
      * @param messageId identificador da mensagem recebida
-     * @param fromUserId identificador de quem enviou a mensagem
-     * @param text conteúdo textual da mensagem
-     * @param timestamp instante em que a mensagem foi enviada
+     * @param fromUserId usuário que enviou a mensagem
+     * @param text conteúdo da mensagem
+     * @param timestamp instante registrado no payload
      */
-    public void receivePrivateMessage(UUID messageId, UUID fromUserId, String text, Instant timestamp) {
-        System.out.println("ChatService recebeu: " + text);
-        Platform.runLater(() -> {
-            if (userService.connectedUser().filter(user -> user.id().equals(fromUserId)).isPresent()) {
-                return;
-            }
-            findConversationByUserId(fromUserId).ifPresent(conversation ->
-                conversation.addMessage(new MessageModel(messageId, text, timestamp))
-            );
-        });
-        // depois:
-        // salva no repository
-        // avisa a interface
-    }
+    public void receiveMessage(String conversationTopic, UUID messageId, UUID fromUserId, String text, Instant timestamp) {
+        final String topic = Objects.requireNonNull(conversationTopic, "conversationTopic não pode ser nulo");
+        final UUID sender = Objects.requireNonNull(fromUserId, "fromUserId não pode ser nulo");
+        final UUID id = Objects.requireNonNull(messageId, "messageId não pode ser nulo");
+        final String messageText = Objects.requireNonNull(text, "text não pode ser nulo");
+        final Instant messageTime = Objects.requireNonNull(timestamp, "timestamp não pode ser nulo");
 
-    private Optional<ConversationModel> findConversationByUserId(UUID fromUserId) {
-        return conversations.stream().filter(conversation -> fromUserId.equals(conversation.withUserID())).findFirst();
+        if (pendingOutgoingMessages.remove(messageKey(topic, messageText, messageTime))) {
+            return;
+        }
+
+        Platform.runLater(() -> {
+            ConversationModel conversation = conversations.stream()
+                .filter(item -> item.topic().equals(topic))
+                .findFirst()
+                .orElseGet(() -> {
+                    ConversationModel created = new ConversationModel(sender.toString(), topic);
+                    conversations.add(created);
+                    return created;
+                });
+            conversation.addMessage(new MessageModel(id, messageText, messageTime));
+        });
     }
 
     /**
@@ -76,22 +88,26 @@ public final class ChatService {
     }
 
     /** Adiciona a conversa criada para o tópico de sessão informado. */
-    public void addConversation(String conversationTopic, String conversationName, UUID withUserID) {
+    public void addConversation(String conversationTopic, String conversationName) {
         final String topic = Objects.requireNonNull(conversationTopic, "conversationTopic não pode ser nulo");
+        final String name = Objects.requireNonNull(conversationName, "conversationName não pode ser nulo");
         Platform.runLater(() -> {
-            boolean alreadyExists = conversations.stream()
-                .anyMatch(conversation -> conversation.topic().equals(topic));
-            if (!alreadyExists) {
-                conversations.add(new ConversationModel(conversationName, topic, withUserID));
+            for (int index = 0; index < conversations.size(); index++) {
+                ConversationModel conversation = conversations.get(index);
+                if (conversation.topic().equals(topic)) {
+                    conversation.rename(name);
+                    conversations.set(index, conversation);
+                    return;
+                }
             }
+            conversations.add(new ConversationModel(name, topic));
         });
-        chatPublisher.subscribeConversationTopic(conversationTopic);
     }
 
     /** Cria uma conversa local e retorna seu tópico de sessão único. */
-    public String createConversation(String conversationName, UUID withUserID) {
-        String conversationTopic = MqttTopic.CHAT_PERSONAL.get(UUID.randomUUID());
-        addConversation(conversationTopic, conversationName, withUserID);
+    public String createConversation(String conversationName) {
+        String conversationTopic = UUID.randomUUID().toString();
+        addConversation(conversationTopic, conversationName);
         return conversationTopic;
     }
 
@@ -105,14 +121,24 @@ public final class ChatService {
      *
      * @param conversation conversa que receberá a mensagem
      * @param text conteúdo textual digitado pelo usuário
+     * @throws RuntimeException se a publicação da mensagem falhar
      */
     public void addMessage(ConversationModel conversation, String text) {
-        final MessageModel message = new MessageModel(text);
-        sendPrivateMessage(conversation.topic(), text);
+        Objects.requireNonNull(conversation, "conversation não pode ser nulo");
+        final String messageText = Objects.requireNonNull(text, "text não pode ser nulo");
+        final Instant messageTime = Instant.now();
+        final MessageModel message = new MessageModel(UUID.randomUUID(), messageText, messageTime);
+        pendingOutgoingMessages.add(messageKey(conversation.topic(), messageText, messageTime));
+        try {
+            messagePublisher.publish(conversation.topic(), message.messageId(), messageText, messageTime);
+        } catch (RuntimeException exception) {
+            pendingOutgoingMessages.remove(messageKey(conversation.topic(), messageText, messageTime));
+            throw exception;
+        }
         Platform.runLater(() -> conversation.addMessage(message));
     }
 
-    private void sendPrivateMessage(String conversationTopic, String text) {
-        chatPublisher.sendPrivateMessage(conversationTopic, text, userService.connectedUser().get().id());
+    private static String messageKey(String topic, String text, Instant timestamp) {
+        return topic + "\u0000" + text + "\u0000" + timestamp;
     }
 }

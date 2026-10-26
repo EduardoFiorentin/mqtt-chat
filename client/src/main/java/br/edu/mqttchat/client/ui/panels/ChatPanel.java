@@ -203,6 +203,12 @@ public final class ChatPanel implements Panel {
             messageList.setItems(selected.messages());
             selected.messages().addListener(autoScrollListener);
         });
+        conversationList.getItems().addListener((ListChangeListener<ConversationModel>) change -> {
+            ConversationModel selected = conversationList.getSelectionModel().getSelectedItem();
+            if (selected != null) {
+                conversationTitle.setText(selected.name());
+            }
+        });
         conversationList.getSelectionModel().selectFirst();
     }
 

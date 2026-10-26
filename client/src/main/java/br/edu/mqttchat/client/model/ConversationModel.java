@@ -1,7 +1,5 @@
 package br.edu.mqttchat.client.model;
 
-import java.util.UUID;
-
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
@@ -10,8 +8,7 @@ import javafx.collections.ObservableList;
  *
  */
 public final class ConversationModel {
-    private final String name;
-    private final UUID withUserId;
+    private String name;
     private final String topic;
     private final ObservableList<MessageModel> messages = FXCollections.observableArrayList();
 
@@ -24,10 +21,9 @@ public final class ConversationModel {
      *
      * @param name nome visível da conversa
      */
-    public ConversationModel(String name, String topic, UUID withUserId) {
+    public ConversationModel(String name, String topic) {
         this.name = name;
         this.topic = topic;
-        this.withUserId = withUserId;
     }
 
     /**
@@ -42,12 +38,13 @@ public final class ConversationModel {
         return name;
     }
 
-    public String topic() {
-        return topic;
+    /** Atualiza o nome visível da conversa sem alterar seu tópico ou histórico. */
+    public void rename(String name) {
+        this.name = name;
     }
 
-    public UUID withUserID() {
-        return withUserId;
+    public String topic() {
+        return topic;
     }
 
     /**
