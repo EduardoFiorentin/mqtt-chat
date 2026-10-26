@@ -65,6 +65,7 @@ public final class ChatService {
             return;
         }
 
+        final Instant receivedAt = Instant.now();
         Platform.runLater(() -> {
             ConversationModel conversation = conversations.stream()
                 .filter(item -> item.topic().equals(topic))
@@ -74,7 +75,7 @@ public final class ChatService {
                     conversations.add(created);
                     return created;
                 });
-            conversation.addMessage(new MessageModel(id, messageText, messageTime));
+            conversation.addMessage(new MessageModel(id, sender, messageText, messageTime, receivedAt));
         });
     }
 
@@ -121,13 +122,15 @@ public final class ChatService {
      *
      * @param conversation conversa que receberá a mensagem
      * @param text conteúdo textual digitado pelo usuário
+     * @param fromUserId identificador do usuário que está enviando a mensagem
      * @throws RuntimeException se a publicação da mensagem falhar
      */
-    public void addMessage(ConversationModel conversation, String text) {
+    public void addMessage(ConversationModel conversation, String text, UUID fromUserId) {
         Objects.requireNonNull(conversation, "conversation não pode ser nulo");
         final String messageText = Objects.requireNonNull(text, "text não pode ser nulo");
-        final Instant messageTime = Instant.now();
-        final MessageModel message = new MessageModel(UUID.randomUUID(), messageText, messageTime);
+        final UUID sender = Objects.requireNonNull(fromUserId, "fromUserId não pode ser nulo");
+        final MessageModel message = new MessageModel(sender, messageText);
+        final Instant messageTime = message.createdAt();
         pendingOutgoingMessages.add(messageKey(conversation.topic(), messageText, messageTime));
         try {
             messagePublisher.publish(conversation.topic(), message.messageId(), messageText, messageTime);

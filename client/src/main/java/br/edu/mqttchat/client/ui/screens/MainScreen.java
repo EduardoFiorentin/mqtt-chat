@@ -94,7 +94,7 @@ public final class MainScreen extends BaseScreen {
         this.userService = userService;
         this.requestsService = requestsService;
         this.groupService = groupService;
-        this.chatPanel = new ChatPanel(chatService);
+        this.chatPanel = new ChatPanel(chatService, userService);
         this.usersPanel = new UsersPanel(userService, requestsService);
     }
 

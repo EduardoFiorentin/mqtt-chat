@@ -2,10 +2,14 @@ package br.edu.mqttchat.client.ui.panels;
 
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.UUID;
 
 import br.edu.mqttchat.client.model.ConversationModel;
 import br.edu.mqttchat.client.model.MessageModel;
+import br.edu.mqttchat.client.model.UserModel;
 import br.edu.mqttchat.client.service.ChatService;
+import br.edu.mqttchat.client.service.UserService;
+import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.geometry.Insets;
@@ -20,7 +24,9 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.TextAlignment;
 
 /**
  * Renderiza o painel de chats.
@@ -34,6 +40,7 @@ public final class ChatPanel implements Panel {
             .withZone(ZoneId.systemDefault());
 
     private final ChatService service;
+    private final UserService userService;
     private final ListView<ConversationModel> conversationList;
     private final ListView<MessageModel> messageList = new ListView<>();
     private final TextField messageInput = new TextField();
@@ -58,9 +65,11 @@ public final class ChatPanel implements Panel {
      * volta para a opção de chats.
      *
      * @param service serviço que fornece conversas e recebe novas mensagens
+     * @param userService serviço que fornece os nomes e o usuário conectado
      */
-    public ChatPanel(ChatService service) {
+    public ChatPanel(ChatService service, UserService userService) {
         this.service = service;
+        this.userService = userService;
 
         // observableArrayList cria uma lista que emite eventos quando algo é alterado
         this.conversationList = new ListView<>(service.conversations());
@@ -129,6 +138,8 @@ public final class ChatPanel implements Panel {
      */
     private Node renderMessages() {
         VBox content = new VBox(10, conversationTitle, messageList);
+        content.setMinWidth(0);
+        messageList.setMinWidth(0);
         VBox.setVgrow(messageList, Priority.ALWAYS);
         return content;
     }
@@ -222,6 +233,32 @@ public final class ChatPanel implements Panel {
     private void configureMessageList() {
         messageList.setPlaceholder(new Label("Nenhuma mensagem ainda."));
         messageList.setCellFactory(list -> new ListCell<>() {
+            private final Label text = new Label();
+            private final Label time = new Label();
+            private final Label sender = new Label();
+            private final VBox content = new VBox(4, text, time);
+            private final HBox bubble = new HBox(12, content, sender);
+
+            {
+                setPrefWidth(0);
+                setPadding(new Insets(8));
+                text.setWrapText(true);
+                text.setMinWidth(0);
+                text.setMaxWidth(Double.MAX_VALUE);
+                time.setStyle("-fx-font-size: 0.85em; -fx-opacity: 0.7;");
+                sender.setStyle("-fx-font-size: 0.85em; -fx-opacity: 0.7;");
+                sender.setWrapText(true);
+                sender.setTextAlignment(TextAlignment.RIGHT);
+                sender.setAlignment(Pos.TOP_RIGHT);
+                sender.prefWidthProperty().bind(bubble.prefWidthProperty().multiply(0.25));
+                sender.setMinWidth(Region.USE_PREF_SIZE);
+                sender.setMaxWidth(Region.USE_PREF_SIZE);
+                content.setMinWidth(0);
+                HBox.setHgrow(content, Priority.ALWAYS);
+                bubble.setAlignment(Pos.TOP_LEFT);
+                bubble.prefWidthProperty().bind(Bindings.max(0, widthProperty().subtract(16)));
+            }
+
             /**
              * Atualiza a célula de mensagem.
              *
@@ -235,22 +272,30 @@ public final class ChatPanel implements Panel {
             @Override
             protected void updateItem(MessageModel message, boolean empty) {
                 super.updateItem(message, empty);
+                setText(null);
                 if (empty || message == null) {
                     setGraphic(null);
                     return;
                 }
 
-                Label meta = new Label(MESSAGE_TIME.format(message.createdAt()));
-
-                Label text = new Label(message.text());
-                text.setWrapText(true);
-
-                VBox bubble = new VBox(4, meta, text);
-
-                setText(null);
+                text.setText(message.text());
+                time.setText(MESSAGE_TIME.format(message.receivedAt()));
+                sender.setText(senderName(message.fromUserId()));
                 setGraphic(bubble);
             }
         });
+    }
+
+    // TODO refatorar
+    private String senderName(UUID userId) {
+        return userService.connectedUser()
+            .filter(user -> user.id().equals(userId))
+            .map(UserModel::name)
+            .orElseGet(() -> userService.users().stream()
+                .filter(user -> user.id().equals(userId))
+                .map(UserModel::name)
+                .findFirst()
+                .orElse("Usuário desconhecido"));
     }
 
     /**
@@ -267,7 +312,7 @@ public final class ChatPanel implements Panel {
             return;
         }
 
-        service.addMessage(selected, text);
+        service.addMessage(selected, text, userService.connectedUser().orElseThrow().id());
         messageInput.clear();
     }
 }

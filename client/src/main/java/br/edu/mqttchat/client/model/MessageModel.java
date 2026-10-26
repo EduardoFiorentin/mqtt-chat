@@ -10,12 +10,14 @@ import java.util.UUID;
  * criada. O tipo é imutável, o que facilita compartilhar mensagens com a
  * interface sem risco de alteração acidental depois da criação.
  *
+ * @param fromUserId identificador de quem enviou a mensagem
  * @param text conteúdo textual da mensagem
  * @param createdAt instante de criação da mensagem
+ * @param receivedAt instante em que a mensagem foi recebida neste cliente
  * @see Instant
  * @since 0.1.0
  */
-public record MessageModel(UUID messageId, String text, Instant createdAt) {
+public record MessageModel(UUID messageId, UUID fromUserId, String text, Instant createdAt, Instant receivedAt) {
     /**
      * Cria uma mensagem com texto e instante explícitos.
      *
@@ -38,7 +40,7 @@ public record MessageModel(UUID messageId, String text, Instant createdAt) {
      *
      * @param text conteúdo textual da mensagem
      */
-    public MessageModel(String text) {
-        this(UUID.randomUUID(), text, Instant.now());
+    public MessageModel(UUID fromUserId, String text) {
+        this(UUID.randomUUID(), fromUserId, text, Instant.now(), Instant.now());
     }
 }
