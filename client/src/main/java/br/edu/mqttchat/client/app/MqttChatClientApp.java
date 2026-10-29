@@ -1,5 +1,7 @@
 package br.edu.mqttchat.client.app;
 
+import java.io.File;
+
 import javafx.application.Application;
 import javafx.stage.Stage;
 
@@ -72,4 +74,12 @@ public final class MqttChatClientApp extends Application {
     public static void main(String[] args) {
         launch(args);
     }
+    // public static void main(String[] args) {
+    //     File arquivo = new File("/home/eduardo/projetos/mqtt-chat/client/src/main/java/br/edu/mqttchat/client/app/dados.txt");
+    //     if (arquivo.exists()) {
+    //         System.out.println("Arquivo encontrado! Tamanho: " + arquivo.length() + " bytes");
+    //     } else {
+    //         System.out.println("Arquivo não encontrado.");
+    //     }
+    // }
 }

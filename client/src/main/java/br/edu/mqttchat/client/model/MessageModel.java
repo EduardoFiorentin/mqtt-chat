@@ -14,8 +14,6 @@ import java.util.UUID;
  * @param text conteúdo textual da mensagem
  * @param createdAt instante de criação da mensagem
  * @param receivedAt instante em que a mensagem foi recebida neste cliente
- * @see Instant
- * @since 0.1.0
  */
 public record MessageModel(UUID messageId, UUID fromUserId, String text, Instant createdAt, Instant receivedAt) {
     /**

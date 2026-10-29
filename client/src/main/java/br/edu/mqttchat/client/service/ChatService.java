@@ -75,7 +75,10 @@ public final class ChatService {
                     conversations.add(created);
                     return created;
                 });
-            conversation.addMessage(new MessageModel(id, sender, messageText, messageTime, receivedAt));
+            // Uma mensagem já restaurada do histórico pode ser reentregue pelo broker.
+            if (conversation.messages().stream().noneMatch(message -> message.messageId().equals(id))) {
+                conversation.addMessage(new MessageModel(id, sender, messageText, messageTime, receivedAt));
+            }
         });
     }
 
@@ -92,7 +95,7 @@ public final class ChatService {
     public void addConversation(String conversationTopic, String conversationName) {
         final String topic = Objects.requireNonNull(conversationTopic, "conversationTopic não pode ser nulo");
         final String name = Objects.requireNonNull(conversationName, "conversationName não pode ser nulo");
-        Platform.runLater(() -> {
+        Runnable addConversation = () -> {
             for (int index = 0; index < conversations.size(); index++) {
                 ConversationModel conversation = conversations.get(index);
                 if (conversation.topic().equals(topic)) {
@@ -102,7 +105,13 @@ public final class ChatService {
                 }
             }
             conversations.add(new ConversationModel(name, topic));
-        });
+        };
+        // A restauração no login precisa terminar antes de iniciar o recebimento MQTT.
+        if (Platform.isFxApplicationThread()) {
+            addConversation.run();
+        } else {
+            Platform.runLater(addConversation);
+        }
     }
 
     /** Cria uma conversa local e retorna seu tópico de sessão único. */

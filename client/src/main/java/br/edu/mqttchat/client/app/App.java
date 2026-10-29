@@ -1,9 +1,13 @@
 package br.edu.mqttchat.client.app;
 
+import java.nio.file.Path;
+
 import br.edu.mqttchat.client.model.UserModel;
+import br.edu.mqttchat.client.persistence.FileConversationStore;
 import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import br.edu.mqttchat.client.service.ChatService;
 import br.edu.mqttchat.client.service.GroupService;
+import br.edu.mqttchat.client.service.PersistenceService;
 import br.edu.mqttchat.client.service.RequestService;
 import br.edu.mqttchat.client.service.UserService;
 import br.edu.mqttchat.client.transport.MessageDispatcher;
@@ -23,6 +27,7 @@ public final class App {
     private final UserService userService;
     private final RequestService requestService;
     private final GroupService groupService;
+    private final PersistenceService persistenceService;
     
     private final MqttRequestPublisher requestPublisher;
     private final MqttUsersPublisher usersPublisher;
@@ -49,7 +54,15 @@ public final class App {
         userService = new UserService();
         chatService = new ChatService(chatPublisher::sendMessage);
         chatMqtt = new MqttChatGateway(transport, chatService);
-        groupService = new GroupService(userService, groupsPublisher, chatMqtt::setupGroupConversation);
+        persistenceService = new PersistenceService(
+            chatService,
+            new FileConversationStore(Path.of(System.getProperty("user.home"), ".mqtt-chat")),
+            chatMqtt::isPrivateConversation
+        );
+        groupService = new GroupService(userService, groupsPublisher, group -> {
+            chatMqtt.setupGroupConversation(group);
+            persistenceService.restoreHistory(chatMqtt.groupConversationTopic(group.conversationId()));
+        });
         requestService = new RequestService(
             userService,
             chatService,
@@ -78,6 +91,7 @@ public final class App {
         // abre conexão com broker 
         transport.connect(user.id());
         chatPublisher.configureUser(user.id());
+        chatMqtt.subscribeRestoredConversations();
 
         // Inscrições em tópicos de controle/acompanhamento/comunicação
         usersMqtt.subscribeUserControll(user.id());
@@ -89,6 +103,7 @@ public final class App {
 
     public void runAfterUserLogin() {
         userService.loadUsers();
+        persistenceService.restore(userService.connectedUser().orElseThrow().id());
         configureDispatcher();
         setupAndConfigMqtt();
     }
@@ -98,12 +113,19 @@ public final class App {
     }
 
     public void stop() {
-        userService.connectedUser().ifPresent(user -> {
-            if (usersPublisher != null) {
-                usersPublisher.publishUserPresence(user.id(), false);
+        try {
+            userService.connectedUser().ifPresent(user -> {
+                if (usersPublisher != null) {
+                    usersPublisher.publishUserPresence(user.id(), false);
+                }
+            });
+        } finally {
+            try {
+                transport.disconnect();
+            } finally {
+                persistenceService.close();
             }
-        });
-        transport.disconnect();
+        }
     }
 
     public ChatService chatService() {

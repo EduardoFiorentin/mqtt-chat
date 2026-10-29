@@ -27,6 +27,18 @@ public final class MqttChatGateway extends BaseMqttTransport {
         mqtt.subscribe(required(conversationTopic, "conversationTopic"));
     }
 
+    /** Grupos são recuperados pelo snapshot retained, que confirma a participação atual. */
+    public boolean isPrivateConversation(String conversationTopic) {
+        return conversationTopic.startsWith(MqttTopic.CHAT_PERSONAL.get() + "/");
+    }
+
+    /** Restaura as assinaturas das conversas privadas já carregadas do armazenamento local. */
+    public void subscribeRestoredConversations() {
+        chatService.conversations().stream()
+            .filter(conversation -> isPrivateConversation(conversation.topic()))
+            .forEach(conversation -> subscribeForConversation(conversation.topic()));
+    }
+
     /** Retorna o tópico MQTT associado à conversa de um grupo. */
     public String groupConversationTopic(UUID conversationId) {
         return MqttTopic.CHAT_GROUP.get(
