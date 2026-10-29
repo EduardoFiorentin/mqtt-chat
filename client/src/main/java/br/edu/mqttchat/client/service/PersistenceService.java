@@ -18,7 +18,16 @@ import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 
-/** Recupera o contexto local e salva suas alterações sem conhecer o formato do arquivo. */
+/** 
+ * Recupera o contexto local e salva suas alterações sem conhecer o formato do arquivo. 
+ * 
+ * A maioria dos métodos deve ser executado dentro da Thread FX por conta da dependência
+ * de leitura de ObservableLists para geração dos snapshots - garante que não será gerado um 
+ * snapshot pela metade ao ler ao mesmo tempo em aque a thread do FX escreve.
+ * Mas a escrita efetiva dos dados em disco ocorre em outra thread separada,
+ * criado pelo writer (ExecutorService) - garante que a interface não congele 
+ * em operações demoradas como write ou move
+ */
 public final class PersistenceService implements AutoCloseable {
     /** Fronteira com o armazenamento; a implementação cuida da leitura e da escrita. */
     public interface ConversationStore {
@@ -67,35 +76,67 @@ public final class PersistenceService implements AutoCloseable {
         this.restoreOnLogin = Objects.requireNonNull(restoreOnLogin, "filtro não pode ser nulo");
     }
 
-    /** Deve executar na thread JavaFX, após escolher o usuário e antes de conectar ao MQTT. */
+    /** 
+     * 
+     * Recupera dados relacionados a um usuário específico
+     * 
+     * Deve executar na thread JavaFX, após escolher o usuário e antes de conectar ao MQTT. 
+     * 
+     * Operação deve ser executado logo após a seleção do usuário a ser conectado.
+     * Obrigatoriamente antes da conexão com o broker, para que quando ocorrerem as inscrições nos tópicos padrão,
+     * as mensagens que entrarem sejam direcionadas para as conversas já carregadas.
+     * 
+     * Carregar o estado antes da conexão permite que mensagens pendentes encontrem suas 
+     * conversas quando forem entregues
+     */
     public void restore(UUID userId) {
         requireFxThread();
         UUID id = Objects.requireNonNull(userId, "userId não pode ser nulo");
         if (!writer.isShutdown() && id.equals(this.userId)) {
             return;
         }
+
+        // Impede uma nova inicialização indevida.
         if (this.userId != null || writer.isShutdown()) {
             throw new IllegalStateException("A persistência já foi iniciada ou encerrada");
         }
+
         final List<ConversationData> saved;
         try {
+            // leitura do json
             saved = store.load(id);
         } catch (IOException exception) {
             throw new IllegalStateException("Não foi possível recuperar as conversas de " + id, exception);
         }
+
+        // mantém todos os históricos recuperados em memória
         saved.forEach(conversation -> savedConversations.put(conversation.topic(), conversation));
+
+        // Restaura imediatamente apenas as conversas
+        // autorizadas pelo filtro (atualmente, as privadas).
+        // dos grupos é restaurado por callback em GroupService
+        // TODO Refatorar para a restauração ser chamada pelo chatService
         for (ConversationData conversation : saved) {
             if (restoreOnLogin.test(conversation.topic())) {
                 chatService.addConversation(conversation.topic(), conversation.name());
                 restoreHistory(conversation.topic());
             }
         }
+
         this.userId = id;
+
+        // Começa a observar as alterações somente após a restauração das conversas convenientes
+        // para não gerar novos salvamentos automaticos ao colocar as conversas na lista
         conversations.forEach(this::observeConversation);
         conversations.addListener(listener);
     }
 
-    /** Recupera mensagens locais; em grupos, chamar após confirmar a participação pelo snapshot. */
+    /** 
+     * Recupera mensagens locais relacionadas a um tópico de conversa
+     * 
+     * Em grupos, chamar após confirmar que o usuário ainda 
+     * participa daquele grupo no snapshot mais recente recebido via MQTT. 
+     */
     public void restoreHistory(String conversationTopic) {
         requireFxThread();
         ConversationData saved = savedConversations.get(conversationTopic);
@@ -114,13 +155,22 @@ public final class PersistenceService implements AutoCloseable {
     }
 
     private void observeConversation(ConversationModel conversation) {
+        // passa a observar as conversas e salvar sempre que uma mensagem nova chega ou uma 
+        // conversa nova inicia
+        // O Set evita registrar o mesmo listener várias vezes no mesmo objeto de conversa.
         if (observedConversations.add(conversation)) {
+            
+            // Passa a observar a lista de mensagens pertencente à conversa.  
             conversation.messages().addListener(messageListener);
         }
     }
 
     private void saveConversations() {
-        // Copia os dados na thread JavaFX; somente a escrita acontece em segundo plano.
+        // Método chamado essencialmente por callbacks de alteração de listas observáveis,
+        // que, por regra, já rodam na thread do FX
+        requireFxThread();
+        
+        // Copia os dados na thread JavaFX - somente a escrita acontece em segundo plano.
         for (ConversationModel conversation : conversations) {
             ConversationData saved = savedConversations.get(conversation.topic());
             savedConversations.put(conversation.topic(), new ConversationData(

@@ -18,20 +18,24 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import br.edu.mqttchat.client.service.PersistenceService.ConversationData;
 import br.edu.mqttchat.client.service.PersistenceService.ConversationStore;
 
-/** Armazena um snapshot por usuário, substituindo o arquivo somente após escrevê-lo por inteiro. */
+/** 
+ * Classe responsável por leitura e escrita de arquivos em disco
+ * 
+ * Armazena um snapshot por usuário, substituindo o arquivo somente após escrevê-lo por inteiro. 
+ */
 public final class FileConversationStore implements ConversationStore {
     private final Path directory;
     private final ObjectMapper mapper = new ObjectMapper()
-        .registerModule(new JavaTimeModule())
-        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-        .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+        .registerModule(new JavaTimeModule())   // adiciona conversão dos campos Instant
+        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)    // faz os instantes serem armazenados como texto também
+        .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);    // rejeita caso haja mais conteúdo depois do objeto válido armazenado
 
     public FileConversationStore(Path directory) {
         this.directory = Objects.requireNonNull(directory, "diretório não pode ser nulo");
     }
 
     /** 
-     * Carrega as conversas do usuário. 
+     * Carrega arquivo de conversa de um usuário. 
      * 
      * Recebe a identidade do usuário e devolve suas conversas persistidas, ou uma lista vazia caso não haja arquivo. 
      * Lança IOException se o arquivo estiver corrompido ou for de outro usuário. 
@@ -40,11 +44,17 @@ public final class FileConversationStore implements ConversationStore {
     public List<ConversationData> load(UUID userId) throws IOException {
         final byte[] bytes;
         try {
+            // le o conteúdo completo do arquivo do usuário
             bytes = Files.readAllBytes(fileFor(userId));
         } catch (NoSuchFileException exception) {
+            // se ainda não existe arquivo, começa sem histórico
             return List.of();
         }
+
+        // conversão do json do arquivo para objeto de Snapshot
         Snapshot snapshot = mapper.readValue(bytes, Snapshot.class);
+        
+        
         if (snapshot == null || snapshot.version() != 1 || !userId.equals(snapshot.userId())) {
             throw new IOException("Arquivo de conversas inválido, de outro usuário ou com versão incompatível");
         }
@@ -71,6 +81,9 @@ public final class FileConversationStore implements ConversationStore {
         }
     }
 
+    /**
+     * Garante a existência do arquivo para armazenamento dos dados de usuário
+     */
     private Path fileFor(UUID userId) {
         return directory.resolve(Objects.requireNonNull(userId, "userId não pode ser nulo").toString())
             .resolve("conversations.json");

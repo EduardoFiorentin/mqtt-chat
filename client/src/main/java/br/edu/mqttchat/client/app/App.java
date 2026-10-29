@@ -16,8 +16,8 @@ import br.edu.mqttchat.client.transport.gateways.MqttChatGateway;
 import br.edu.mqttchat.client.transport.gateways.MqttGroupsGateway;
 import br.edu.mqttchat.client.transport.gateways.MqttRequestsGateway;
 import br.edu.mqttchat.client.transport.gateways.MqttUsersGateway;
-import br.edu.mqttchat.client.transport.publishers.MqttGroupsPublisher;
 import br.edu.mqttchat.client.transport.publishers.MqttChatPublisher;
+import br.edu.mqttchat.client.transport.publishers.MqttGroupsPublisher;
 import br.edu.mqttchat.client.transport.publishers.MqttRequestPublisher;
 import br.edu.mqttchat.client.transport.publishers.MqttUsersPublisher;
 
@@ -102,13 +102,26 @@ public final class App {
     }
 
     public void runAfterUserLogin() {
+        // executado novamente para declarar quais usuários aparecem como
+        // possíveis contatos
         userService.loadUsers();
-        persistenceService.restore(userService.connectedUser().orElseThrow().id());
+        
+        // chamar restore antes de conectar aos tópicos, obrigatoriamente
+        // Faz com que as atualizações de estado ocorram a partir da última snapshot
+        // conhecida do sistema
+        persistenceService.restore(userService.connectedUser().orElseThrow().id()); 
+        
+        // configura o direcionador de publicações para os services relacionados
+        // separação por prefixos de tópicos 
         configureDispatcher();
+        
+        // abertura de conexão e inscrições
         setupAndConfigMqtt();
     }
 
     public void runBeforeUserLogin() {
+        // executado antes para carregar os usuários disponíveis
+        // neste ponto, ainda não é definido qual usuário está conectado
         userService.loadUsers();
     }
 
