@@ -12,4 +12,6 @@ docker run -d --name mqtt5 \
   --restart unless-stopped \
   eclipse-mosquitto
 
+echo 
+
 echo "Broker MQTT rodando em background"

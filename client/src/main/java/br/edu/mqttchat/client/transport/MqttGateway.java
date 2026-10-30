@@ -68,8 +68,8 @@ public final class MqttGateway {
             });
 
             MqttConnectionOptions options = new MqttConnectionOptions();
-            options.setUserName("admin");
-            options.setPassword("admin".getBytes(StandardCharsets.UTF_8));
+            options.setUserName("A");
+            options.setPassword("A".getBytes(StandardCharsets.UTF_8));
             options.setAutomaticReconnect(true);
             options.setCleanStart(false);
             options.setSessionExpiryInterval(86400L);

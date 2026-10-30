@@ -58,7 +58,12 @@ public final class PersistenceService implements AutoCloseable {
     private final Predicate<String> restoreOnLogin;
     private final Map<String, ConversationData> savedConversations = new LinkedHashMap<>();
     private final Set<ConversationModel> observedConversations = new HashSet<>();
+    
+    // executor das operações de escrita e leitura
+    // thread única para todas as operações deste tipo que alteram arquivos especificos
+    // cada operação é agendada - garante que não haja acesso concorrente
     private final ExecutorService writer = Executors.newSingleThreadExecutor();
+    
     private final ListChangeListener<MessageModel> messageListener = change -> saveConversations();
     private final ListChangeListener<ConversationModel> listener = change -> {
         change.getList().forEach(this::observeConversation);
@@ -165,21 +170,30 @@ public final class PersistenceService implements AutoCloseable {
         }
     }
 
+    // transforma o estado atual das conversas em dados que podem ser enviados para o armazenamento
     private void saveConversations() {
         // Método chamado essencialmente por callbacks de alteração de listas observáveis,
         // que, por regra, já rodam na thread do FX
         requireFxThread();
         
-        // Copia os dados na thread JavaFX - somente a escrita acontece em segundo plano.
+        // Copia os dados na thread JavaFX - somente a escrita acontece em segundo plano
+        // Procura informações previamente salvas para essa mesma conversa e atualiza
         for (ConversationModel conversation : conversations) {
             ConversationData saved = savedConversations.get(conversation.topic());
             savedConversations.put(conversation.topic(), new ConversationData(
                 conversation.name(), conversation.topic(),
+
+                // cobina o histórico anterior com as mensagens atualmente carregadas
                 mergeMessages(saved == null ? List.of() : saved.messages(), conversation.messages())
             ));
         }
-        // Preserva históricos de grupos enquanto o snapshot ainda não recuperou suas conversas.
+
+        // cria cópia imutavel do estado acumulado
+        // Preserva históricos de grupos enquanto o snapshot ainda não recuperou suas conversas
         List<ConversationData> snapshot = List.copyOf(savedConversations.values());
+        
+        // processo de cópia das conversas ocorre na thread do FX
+        // processo de escrita é agendado em outra thread
         writer.execute(() -> {
             try {
                 store.save(userId, snapshot);
@@ -191,6 +205,8 @@ public final class PersistenceService implements AutoCloseable {
         });
     }
 
+    // Faz merge entre mensagens sendo carregados de histórioco, mensagens que já estão na interface e
+    // mensagens que chegam da rede
     private static List<MessageModel> mergeMessages(List<MessageModel> saved, List<MessageModel> current) {
         Map<UUID, MessageModel> messages = new LinkedHashMap<>();
         saved.forEach(message -> messages.putIfAbsent(message.messageId(), message));
@@ -205,7 +221,10 @@ public final class PersistenceService implements AutoCloseable {
         conversations.removeListener(listener);
         observedConversations.forEach(conversation -> conversation.messages().removeListener(messageListener));
         observedConversations.clear();
+        
+        // aguarda as gravações já agndadas terminarem
         writer.close();
+        
         if (saveFailure != null) {
             throw new IllegalStateException("As últimas alterações das conversas não foram salvas", saveFailure);
         }

@@ -8,7 +8,7 @@ Os nomes atuais dos tópicos serão mantidos. A nomenclatura é uma decisão enc
 
 Todas as implementações devem seguir [regras.md](regras.md), preservar os comentários existentes e se limitar ao necessário para cada tarefa.
 
-- [ ] **01 — Completar a retomada das conversas após ficar offline — P1**
+- [X] **01 — Completar a retomada das conversas após ficar offline — P1**
 
   Completar a recuperação do contexto mínimo das conversas por usuário: identificar as sessões privadas já estabelecidas, seus participantes e as conversas dos grupos aos quais pertence. Ao reabrir o aplicativo, permitir que o usuário volte a utilizar essas conversas mesmo quando não houver mensagens novas para provocar sua recriação. Aproveitar a recuperação já existente no recebimento de mensagens e o snapshot retained dos grupos, evitando dois mecanismos concorrentes para a mesma responsabilidade.
 
@@ -16,7 +16,7 @@ Todas as implementações devem seguir [regras.md](regras.md), preservar os come
 
   **Concluída quando:** fechar e reabrir um cliente preserva o acesso às conversas privadas e de grupo, com ou sem mensagens pendentes, sem criar sessões diferentes para uma conversa já estabelecida.
 
-- [ ] **02 — Comprovar a entrega offline no privado e nos grupos — P1**
+- [X] **02 — Comprovar a entrega offline no privado e nos grupos — P1**
 
   Executar o cenário completo com clientes independentes e um broker real. Estabelecer uma conversa privada e um grupo com pelo menos três participantes; fechar um dos clientes; enviar várias mensagens durante sua ausência; reabrir com a mesma identidade antes da expiração da sessão. Verificar conteúdo, remetente, associação à conversa e possibilidade de responder após retornar. Corrigir eventuais falhas no caminho de entrega, aproveitando o que já está configurado.
 

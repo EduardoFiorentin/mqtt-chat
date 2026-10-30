@@ -64,19 +64,36 @@ public final class FileConversationStore implements ConversationStore {
 
     /**
      * Recebe e salva histórico de conversa de determinado usuário
+     * 
+     * 
      */
     @Override
     public void save(UUID userId, List<ConversationData> conversations) throws IOException {
         validate(conversations);
+
+        // pega o arquivo correspondente ao usuário
         Path target = fileFor(userId);
+        
+        // garante que o diretório de destino existe
+        Files.createDirectories(target.getParent());
+
+        // serializa snapshot em JSON
         byte[] bytes = mapper.writerWithDefaultPrettyPrinter()
             .writeValueAsBytes(new Snapshot(1, userId, List.copyOf(conversations)));
-        Files.createDirectories(target.getParent());
+
+        // cria arquivo de gravação temporário 
+        // processo de substituição segura - permite rollback se algo der errado na gravação
         Path temporary = Files.createTempFile(target.getParent(), "conversations-", ".tmp");
+        
         try {
+            // escreve snapshot no arquivo temporário
             Files.write(temporary, bytes);
+
+            // substitui o arquivo anterior pelo novo 
+            // operação atômica
             Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } finally {
+        } 
+        finally {
             Files.deleteIfExists(temporary);
         }
     }
