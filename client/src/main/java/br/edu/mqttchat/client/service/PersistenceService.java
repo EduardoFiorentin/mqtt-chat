@@ -35,13 +35,18 @@ public final class PersistenceService implements AutoCloseable {
         void save(UUID userId, List<ConversationData> conversations) throws IOException;
     }
 
-    /** Dados necessários para reabrir uma conversa com seu histórico, sem objetos JavaFX. */
+    /** 
+     * Dados necessários para reabrir uma conversa com seu histórico, sem objetos JavaFX. 
+     * 
+     * Usado para ter um modelo enxuto para salvar, sem informações adicionais e detalhes do FX
+     */
     public record ConversationData(String name, String topic, List<MessageModel> messages) {
         public ConversationData {
             if (name == null || name.isBlank() || topic == null || topic.isBlank()) {
                 throw new IllegalArgumentException("Nome e identidade da conversa são obrigatórios");
             }
             // Arquivos anteriores à persistência do histórico não possuem este campo.
+            // TODO Remover após finalizar atualização
             messages = messages == null ? List.of() : List.copyOf(messages);
             for (MessageModel message : messages) {
                 if (message.messageId() == null || message.fromUserId() == null || message.text() == null

@@ -102,6 +102,8 @@ public final class FileConversationStore implements ConversationStore {
      * Garante a existência do arquivo para armazenamento dos dados de usuário
      */
     private Path fileFor(UUID userId) {
+        // Garante que a montagem do caminho para salvamento esteja finalizada
+        // cria diretórios e arquivo, caso não existam
         return directory.resolve(Objects.requireNonNull(userId, "userId não pode ser nulo").toString())
             .resolve("conversations.json");
     }
