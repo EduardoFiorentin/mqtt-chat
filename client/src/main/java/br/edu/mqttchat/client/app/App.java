@@ -89,7 +89,7 @@ public final class App {
             .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"));
 
         // abre conexão com broker 
-        transport.connect(user.id());
+        transport.connect(user.id(), user.name(), user.name());
         chatPublisher.configureUser(user.id());
         chatMqtt.subscribeRestoredConversations();
 

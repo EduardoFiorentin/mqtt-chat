@@ -1,7 +1,7 @@
 #!/bin/bash
 
-USER="admin"
-PASS="admin"
+USER="A"
+PASS="A"
 TOPIC="mqttchat/v1/control/groups"
 # MESSAGE="{\"teste\":\"Ola,_otário5!\"}"
 # MESSAGE="{\"type\":\"group_join_request\",\"requestId\":\"6d99e670-14bb-4b80-8659-a9e4ef23bb11\",\"from\":\"00000000-0000-0000-0000-000000000002\",\"data\":{\"groupId\":\"00000000-0000-0000-0000-000000000003\"}}"
