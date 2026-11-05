@@ -68,7 +68,8 @@ public final class App {
             chatService,
             groupService,
             requestPublisher,
-            chatMqtt::subscribeForConversation
+            chatMqtt::subscribeForConversation,
+            chatMqtt::isPrivateConversation
         );
         usersMqtt = new MqttUsersGateway(transport, userService);
         groupsMqtt = new MqttGroupsGateway(transport, groupService);

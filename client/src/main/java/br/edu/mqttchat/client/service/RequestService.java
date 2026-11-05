@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Stream;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 import br.edu.mqttchat.client.model.GroupModel;
 import br.edu.mqttchat.client.model.UserModel;
@@ -37,13 +38,15 @@ public final class RequestService {
     private final GroupService groupService;
     private final MqttRequestPublisher requestPublisher;
     private final Consumer<String> conversationSubscriber;
+    private final Predicate<String> isPrivateConversation;
     
     public RequestService(
         UserService userService,
         ChatService chatService,
         GroupService groupService,
         MqttRequestPublisher requestPublisher,
-        Consumer<String> conversationSubscriber
+        Consumer<String> conversationSubscriber,
+        Predicate<String> isPrivateConversation
     )  {
         this.userService = userService;
         this.chatService = chatService;
@@ -51,6 +54,9 @@ public final class RequestService {
         this.requestPublisher = requestPublisher;
         this.conversationSubscriber = Objects.requireNonNull(
             conversationSubscriber, "conversationSubscriber não pode ser nulo"
+        );
+        this.isPrivateConversation = Objects.requireNonNull(
+            isPrivateConversation, "filtro de conversas privadas não pode ser nulo"
         );
     }
 
@@ -79,6 +85,18 @@ public final class RequestService {
      */
     public Boolean hasEstablishedConversationWith(UUID otherUserId) {
         UUID connectedUserUuid = userService.connectedUser().orElseThrow().id();
+
+        // O histórico atual identifica o contato pelo nome; conversas sem nome usam seu UUID.
+        // A classificação é fornecida pelo transporte para não interpretar tópicos no serviço.
+        boolean restoredConversation = userService.users().stream()
+            .filter(user -> user.id().equals(otherUserId))
+            .anyMatch(user -> chatService.conversations().stream()
+                .filter(conversation -> isPrivateConversation.test(conversation.topic()))
+                .anyMatch(conversation -> conversation.name().equals(user.name())
+                    || conversation.name().equals(user.id().toString())));
+        if (restoredConversation) {
+            return true;
+        }
 
         return Stream.concat(
             sentRequests.stream(), 
@@ -372,6 +390,9 @@ public final class RequestService {
      * Envia uma solicitação de início de conversa a uma pessoa existente no sistema
     */
     public void sendConversationRequest(UserModel sendRequestTo) {
+        if (hasEstablishedConversationWith(sendRequestTo.id())) {
+            return;
+        }
         System.out.println("Enviando request para "+sendRequestTo.name());
         UUID fromUserId = userService.connectedUser()
             .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"))
