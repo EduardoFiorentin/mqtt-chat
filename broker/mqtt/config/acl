@@ -1,17 +1,45 @@
-# Anônimos: apenas leitura
-topic read #
+# Anônimos podem acompanhar dados públicos, mas não os controles privados.
+topic read mqttchat/v1/control/users/+
+topic read mqttchat/v1/control/groups
+topic read mqttchat/v1/chat/#
 
+# Conta administrativa: acesso completo para manutenção.
 user admin
 topic readwrite mqttchat/v1/#
 
+# O vínculo conta -> UUID deve acompanhar UserService.loadUsers().
+# Não usar %c: o clientId é informado pelo cliente, não comprova a identidade.
+# Controle privado: só o destinatário lê; os demais podem enviar solicitações.
+# Presença: todos leem; cada conta publica apenas o próprio estado (incluindo Will).
+
 user A
-topic readwrite mqttchat/v1/#
+topic read mqttchat/v1/control/00000000-0000-0000-0000-000000000001
+topic write mqttchat/v1/control/+
+topic read mqttchat/v1/control/users/+
+topic write mqttchat/v1/control/users/00000000-0000-0000-0000-000000000001
+topic readwrite mqttchat/v1/control/groups
+topic readwrite mqttchat/v1/chat/#
 
 user B
-topic readwrite mqttchat/v1/#
+topic read mqttchat/v1/control/00000000-0000-0000-0000-000000000002
+topic write mqttchat/v1/control/+
+topic read mqttchat/v1/control/users/+
+topic write mqttchat/v1/control/users/00000000-0000-0000-0000-000000000002
+topic readwrite mqttchat/v1/control/groups
+topic readwrite mqttchat/v1/chat/#
 
 user C
-topic readwrite mqttchat/v1/#
+topic read mqttchat/v1/control/00000000-0000-0000-0000-000000000003
+topic write mqttchat/v1/control/+
+topic read mqttchat/v1/control/users/+
+topic write mqttchat/v1/control/users/00000000-0000-0000-0000-000000000003
+topic readwrite mqttchat/v1/control/groups
+topic readwrite mqttchat/v1/chat/#
 
 user D
-topic readwrite mqttchat/v1/#
+topic read mqttchat/v1/control/00000000-0000-0000-0000-000000000004
+topic write mqttchat/v1/control/+
+topic read mqttchat/v1/control/users/+
+topic write mqttchat/v1/control/users/00000000-0000-0000-0000-000000000004
+topic readwrite mqttchat/v1/control/groups
+topic readwrite mqttchat/v1/chat/#
