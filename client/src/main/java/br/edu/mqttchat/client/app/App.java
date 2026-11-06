@@ -1,11 +1,13 @@
 package br.edu.mqttchat.client.app;
 
 import java.nio.file.Path;
+import java.util.function.Consumer;
 
 import br.edu.mqttchat.client.model.UserModel;
 import br.edu.mqttchat.client.persistence.FileConversationStore;
 import br.edu.mqttchat.client.protocol.topics.MqttTopic;
 import br.edu.mqttchat.client.service.ChatService;
+import br.edu.mqttchat.client.service.ConnectionService;
 import br.edu.mqttchat.client.service.GroupService;
 import br.edu.mqttchat.client.service.PersistenceService;
 import br.edu.mqttchat.client.service.RequestService;
@@ -23,6 +25,7 @@ import br.edu.mqttchat.client.transport.publishers.MqttUsersPublisher;
 
 /** Ponto de composição da aplicação. */
 public final class App {
+    private final ConnectionService connectionService = new ConnectionService();
     private final ChatService chatService;
     private final UserService userService;
     private final RequestService requestService;
@@ -45,6 +48,7 @@ public final class App {
     public App() {
         dispatcher = new MessageDispatcher();
         transport = new MqttGateway(dispatcher);
+        transport.setConnectionListener(connectionService::update);
         
         requestPublisher = new MqttRequestPublisher(transport);
         chatPublisher = new MqttChatPublisher(transport);
@@ -89,17 +93,16 @@ public final class App {
         UserModel user = userService.connectedUser()
             .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"));
 
-        // abre conexão com broker 
-        transport.connect(user.id(), user.name(), user.name());
         chatPublisher.configureUser(user.id());
         chatMqtt.subscribeRestoredConversations();
 
         // Inscrições em tópicos de controle/acompanhamento/comunicação
         usersMqtt.subscribeUserControll(user.id());
         usersMqtt.subscribeForListenAllKnownUsersPresence();
-        usersPublisher.publishUserPresence(user.id(), true);
         requestsMqtt.subscribeRequestsTopic();
         groupsMqtt.subscribeGroupsControllTopic();
+        // abre conexão com broker
+        transport.connect(user.id(), user.name(), user.name());
     }
 
     public void runAfterUserLogin() {
@@ -129,7 +132,7 @@ public final class App {
     public void stop() {
         try {
             userService.connectedUser().ifPresent(user -> {
-                if (usersPublisher != null) {
+                if (usersPublisher != null && transport.isConnected()) {
                     usersPublisher.publishUserPresence(user.id(), false);
                 }
             });
@@ -144,6 +147,19 @@ public final class App {
 
     public ChatService chatService() {
         return chatService;
+    }
+
+    public ConnectionService connectionService() {
+        return connectionService;
+    }
+
+    public void retryConnection() {
+        transport.retryConnection();
+    }
+
+    public void setErrorListener(Consumer<String> listener) {
+        transport.setErrorListener(listener);
+        persistenceService.setErrorListener(listener);
     }
 
     public UserService userService() {

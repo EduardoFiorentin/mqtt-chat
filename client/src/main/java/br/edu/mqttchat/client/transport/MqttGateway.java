@@ -3,6 +3,13 @@ package br.edu.mqttchat.client.transport;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -27,7 +34,38 @@ public final class MqttGateway {
 
     private final MessageDispatcher dispatcher;
     private final String brokerUri;
-    private MqttAsyncClient client;
+    private volatile MqttAsyncClient client;
+    private final Set<String> subscriptions = ConcurrentHashMap.newKeySet();
+    private final ScheduledExecutorService connectionWorker = Executors.newSingleThreadScheduledExecutor(
+        Thread.ofPlatform().daemon().name("mqtt-connection").factory()
+    );
+    private volatile boolean stopping;
+    private volatile boolean ready;
+    private volatile boolean retryAllowed = true;
+    private MqttConnectionOptions options;
+    private UUID userId;
+    private BiConsumer<Boolean, String> connectionListener = (connected, message) -> System.out.println(message);
+    private Consumer<String> errorListener = System.err::println;
+
+    public void setConnectionListener(BiConsumer<Boolean, String> listener) {
+        connectionListener = Objects.requireNonNull(listener);
+    }
+
+    public void setErrorListener(Consumer<String> listener) {
+        errorListener = Objects.requireNonNull(listener);
+    }
+
+    public void reportError(String message) {
+        if (!stopping) errorListener.accept(message);
+    }
+
+    public void retryConnection() {
+        retryAllowed = true;
+    }
+
+    public boolean isConnected() {
+        return ready && client != null && client.isConnected() && !stopping;
+    }
 
     public MqttGateway(MessageDispatcher dispatcher) {
         this(dispatcher, BROKER_URI);
@@ -39,6 +77,9 @@ public final class MqttGateway {
     }
 
     public void connect(UUID clientId, String username, String password) {
+        if (client != null || stopping) return;
+        userId = Objects.requireNonNull(clientId, "clientId não pode ser nulo");
+        connectionListener.accept(false, "Conectando ao servidor de mensagens…");
         try {
 
             var persistence =
@@ -53,17 +94,27 @@ public final class MqttGateway {
                 @Override
                 public void messageArrived(String topic, MqttMessage message) {
                     String payload = new String(message.getPayload(), StandardCharsets.UTF_8);
-                    dispatcher.dispatch(topic, payload);
+                    try {
+                        dispatcher.dispatch(topic, payload);
+                    } catch (RuntimeException exception) {
+                        reportError("Uma mensagem recebida não pôde ser processada. As demais mensagens continuarão sendo recebidas.");
+                    }
                 }
 
                 @Override
                 public void disconnected(MqttDisconnectResponse response) {
-                    System.out.println("MQTT disconnected");
+                    ready = false;
+                    if (!stopping) {
+                        retryAllowed = response.getReturnCode() != 142;
+                        connectionListener.accept(false, retryAllowed
+                            ? "Conexão perdida. Tentando reconectar automaticamente…"
+                            : "Este usuário entrou em outra janela. Feche a outra sessão e clique em Tentar novamente.");
+                    }
                 }
 
                 @Override
                 public void mqttErrorOccurred(MqttException exception) {
-                    exception.printStackTrace();
+                    reportError("Ocorreu uma falha na comunicação. Verifique o estado da conexão.");
                 }
 
                 @Override
@@ -72,16 +123,8 @@ public final class MqttGateway {
 
                 @Override
                 public void connectComplete(boolean reconnect, String serverURI) {
-                    System.out.println("Connected to " + serverURI);
-                    if (reconnect) {
-                        try {
-                            // O callback não pode esperar pelo ACK: ele também processa os ACKs.
-                            client.publish(MqttTopic.CONTROL_USERS.get(clientId), presenceMessage(clientId, true));
-                        } catch (MqttException exception) {
-                            System.err.println("Não foi possível republicar a presença após reconectar");
-                            exception.printStackTrace();
-                        }
-                    }
+                    // O callback não pode esperar pelo ACK: ele também processa os ACKs.
+                    // A restauração das assinaturas e da presença ocorre no connectionWorker.
                 }
 
                 @Override
@@ -89,17 +132,21 @@ public final class MqttGateway {
                 }
             });
 
-            MqttConnectionOptions options = new MqttConnectionOptions();
+            options = new MqttConnectionOptions();
             options.setUserName(username);
             options.setPassword(password.getBytes(StandardCharsets.UTF_8));
-            options.setAutomaticReconnect(true);
+            // Uma única rotina trata tanto a primeira conexão quanto as reconexões.
+            options.setAutomaticReconnect(false);
+            options.setConnectionTimeout(5);
             options.setCleanStart(false);
             options.setSessionExpiryInterval(86400L);
             options.setKeepAliveInterval(30);
             options.setWill(MqttTopic.CONTROL_USERS.get(clientId), presenceMessage(clientId, false));
-            client.connect(options).waitForCompletion();
+            connectionWorker.scheduleWithFixedDelay(this::ensureConnected, 0, 3, TimeUnit.SECONDS);
         } catch (MqttException exception) {
-            throw new IllegalStateException("Não foi possível inicializar o cliente MQTT", exception);
+            String message = "Não foi possível preparar a conexão. Verifique se este usuário já está aberto em outra instância.";
+            connectionListener.accept(false, message);
+            throw new IllegalStateException(message, exception);
         }
     }
 
@@ -116,68 +163,115 @@ public final class MqttGateway {
         }
     }
 
-    public void subscribe(String topic) {
-        requireClient();
+    private void ensureConnected() {
+        if (stopping || !retryAllowed || isConnected()) return;
         try {
-            client.subscribe(topic, 1).waitForCompletion();
-        } catch (MqttException exception) {
-            throw new IllegalStateException("Não foi possível assinar o tópico MQTT: " + topic, exception);
+            if (!client.isConnected()) {
+                // O timeout de conexão encerra a tentativa antes da próxima execução.
+                client.connect(options).waitForCompletion();
+            }
+            if (stopping) return;
+            for (String topic : subscriptions) {
+                if (stopping) return;
+                await(client.subscribe(topic, 1), "receber mensagens");
+            }
+            await(client.publish(MqttTopic.CONTROL_USERS.get(userId), presenceMessage(userId, true)),
+                "atualizar sua presença");
+            if (!stopping && client.isConnected()) {
+                ready = true;
+                connectionListener.accept(true, "Conectado ao servidor de mensagens.");
+            }
+        } catch (MqttException | IllegalStateException exception) {
+            ready = false;
+            if (stopping) return;
+            boolean refused = exception instanceof MqttException mqtt &&
+                (mqtt.getReasonCode() == 134 || mqtt.getReasonCode() == 135);
+            retryAllowed = !refused && !(exception instanceof IllegalStateException);
+            connectionListener.accept(false, refused
+                ? "Acesso recusado. Confira o usuário e a senha do broker e tente novamente."
+                : !retryAllowed ? exception.getMessage()
+                : "Servidor indisponível. Nova tentativa automática em 3 segundos…");
         }
     }
 
-
+    public void subscribe(String topic) {
+        subscriptions.add(Objects.requireNonNull(topic));
+        if (client == null || !client.isConnected() || stopping) return;
+        try {
+            await(client.subscribe(topic, 1), "receber mensagens");
+        } catch (MqttException exception) {
+            throw communicationFailure("assinar a conversa", exception);
+        }
+    }
 
     public void publish(String topic, String payload) {
-        requireClient();
-        try {
-            MqttMessage message = new MqttMessage(payload.getBytes(StandardCharsets.UTF_8));
-            message.setQos(1);
-            client.publish(topic, message).waitForCompletion();
-        } catch (MqttException exception) {
-            throw new IllegalStateException("Não foi possível publicar no tópico MQTT: " + topic, exception);
-        }
+        publishMessage(topic, payload, 1, false);
     }
 
     public void publish(String topic, String payload, Integer QoS) {
-        requireClient();
-        try {
-            MqttMessage message = new MqttMessage(payload.getBytes(StandardCharsets.UTF_8));
-            message.setQos(QoS);
-            client.publish(topic, message).waitForCompletion();
-        } catch (MqttException exception) {
-            throw new IllegalStateException("Não foi possível publicar no tópico MQTT: " + topic, exception);
-        }
+        publishMessage(topic, payload, QoS, false);
     }
 
     public void publish(String topic, String payload, Boolean retained) {
+        publishMessage(topic, payload, 1, retained);
+    }
+
+    private void publishMessage(String topic, String payload, int qos, boolean retained) {
         requireClient();
         try {
             MqttMessage message = new MqttMessage(payload.getBytes(StandardCharsets.UTF_8));
-            message.setQos(1);
+            message.setQos(qos);
             message.setRetained(retained);
-            client.publish(topic, message).waitForCompletion();
+            await(client.publish(topic, message), "enviar esta mensagem");
         } catch (MqttException exception) {
-            throw new IllegalStateException("Não foi possível publicar no tópico MQTT: " + topic, exception);
+            throw communicationFailure("confirmar o envio", exception);
         }
     }
 
+    private static void await(IMqttToken token, String action) throws MqttException {
+        token.waitForCompletion(5000);
+        int[] reasons = token.getReasonCodes();
+        if (reasons != null) {
+            for (int reason : reasons) {
+                if (reason >= 128) {
+                    throw new IllegalStateException("O servidor recusou a operação. Verifique as permissões da sua conta para " + action + ".");
+                }
+            }
+        }
+    }
 
+    private static IllegalStateException communicationFailure(String action, MqttException cause) {
+        return new IllegalStateException("Não foi possível " + action
+            + ". Verifique a conexão. Se o envio já começou, ele ainda pode ser entregue após a reconexão.", cause);
+    }
 
     public void disconnect() {
-        if (client == null || !client.isConnected()) {
-            return;
-        }
-
+        stopping = true;
+        ready = false;
+        connectionWorker.shutdown();
+        if (client == null) return;
         try {
-            client.disconnect().waitForCompletion();
+            // Aguarda uma tentativa em curso antes de liberar os recursos do Paho.
+            connectionWorker.awaitTermination(7, TimeUnit.SECONDS);
+            if (client.isConnected()) client.disconnect(1000).waitForCompletion(2000);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
         } catch (MqttException exception) {
-            throw new IllegalStateException("Não foi possível encerrar o cliente MQTT", exception);
+            System.err.println("A conexão já estava indisponível durante o encerramento.");
+        } finally {
+            try {
+                client.disconnectForcibly(0, 1000, false);
+                client.close();
+            } catch (MqttException exception) {
+                System.err.println("Não foi possível liberar todos os recursos da conexão.");
+            }
+            connectionWorker.shutdownNow();
         }
     }
 
     private void requireClient() {
-        if (client == null) {
-            throw new IllegalStateException("O cliente MQTT ainda não foi conectado");
+        if (!isConnected()) {
+            throw new IllegalStateException("Você está sem conexão. Aguarde a reconexão antes de tentar novamente.");
         }
     }
 }

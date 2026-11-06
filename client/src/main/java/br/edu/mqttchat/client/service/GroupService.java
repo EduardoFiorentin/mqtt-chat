@@ -94,11 +94,11 @@ public final class GroupService {
             List.of(connectedUser),
             UUID.randomUUID()
         );
-        Platform.runLater(() -> {
-            groups.add(group);
-            groupsPublisher.publishGroups(List.copyOf(groups));
-            notifyConversation(group);
-        });
+        List<GroupModel> updated = new ArrayList<>(groups);
+        updated.add(group);
+        groupsPublisher.publishGroups(List.copyOf(updated));
+        groups.add(group);
+        notifyConversation(group);
 
         return true;
     }
@@ -300,15 +300,18 @@ public final class GroupService {
 
                 List<UserModel> members = new ArrayList<>(current.members());
                 members.add(user);
-                groups.set(index, new GroupModel(
+                GroupModel updatedGroup = new GroupModel(
                     current.id(),
                     current.name(),
                     current.leader(),
                     members,
                     current.conversationId()
-                ));
+                );
+                List<GroupModel> updated = new ArrayList<>(groups);
+                updated.set(index, updatedGroup);
+                groupsPublisher.publishGroups(List.copyOf(updated));
+                groups.set(index, updatedGroup);
                 notifyConversation(groups.get(index));
-                groupsPublisher.publishGroups(List.copyOf(groups));
                 return;
             }
             throw new IllegalArgumentException("Grupo solicitado não encontrado: " + group.id());

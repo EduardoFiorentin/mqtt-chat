@@ -13,9 +13,10 @@ Quem se inscrever depois da queda também recebe o estado offline. O keep alive
 45 segundos desde o último pacote recebido pelo broker. Não há Will Delay
 adicional configurado.
 
-O fluxo inicial em `App` publica online. Após reconexão automática, `MqttGateway`
-republica online para substituir o offline retido. O callback publica de forma
-assíncrona, sem aguardar o ACK na própria thread que processa os callbacks.
+O `MqttGateway` tenta conectar em segundo plano e repete as tentativas após
+falhas de rede, com intervalo de 3 segundos. A cada conexão, restaura as
+assinaturas e publica online para substituir o offline retido. Essa rotina
+aguarda os ACKs fora da thread que processa os callbacks e da interface.
 Na saída normal, `App.stop()` publica offline antes de enviar DISCONNECT,
 pois uma desconexão normal não dispara o Last Will.
 

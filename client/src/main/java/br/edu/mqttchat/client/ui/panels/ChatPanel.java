@@ -3,6 +3,8 @@ package br.edu.mqttchat.client.ui.panels;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.UUID;
+import br.edu.mqttchat.client.ui.Feedback;
+import javafx.application.Platform;
 
 import br.edu.mqttchat.client.model.ConversationModel;
 import br.edu.mqttchat.client.model.MessageModel;
@@ -161,6 +163,7 @@ public final class ChatPanel implements Panel {
         });
 
         Button send = new Button("Enviar");
+        send.disableProperty().bind(messageInput.disabledProperty());
         send.setOnAction(event -> sendMessage());
 
         HBox composer = new HBox(12, messageInput, send);
@@ -306,13 +309,24 @@ public final class ChatPanel implements Panel {
      * visual reage à alteração observável do modelo, sem sincronização imperativa.
      */
     private void sendMessage() {
+        if (messageInput.isDisabled()) return;
         final ConversationModel selected = conversationList.getSelectionModel().getSelectedItem();
         final String text = messageInput.getText().trim();
         if (selected == null || text.isEmpty()) {
             return;
         }
 
-        service.addMessage(selected, text, userService.connectedUser().orElseThrow().id());
-        messageInput.clear();
+        UUID sender = userService.connectedUser().orElseThrow().id();
+        messageInput.setDisable(true);
+        service.addMessage(selected, text, sender)
+            .whenComplete((result, failure) -> Platform.runLater(() -> {
+                messageInput.setDisable(false);
+                if (failure == null) {
+                    messageInput.clear();
+                } else {
+                    Feedback.error("Não foi possível enviar a mensagem", failure);
+                }
+                messageInput.requestFocus();
+            }));
     }
 }

@@ -38,7 +38,7 @@ public final class MqttUsersGateway extends BaseMqttTransport {
             PresenceNotificationPayload presence = deserialize(payload, PresenceNotificationPayload.class);
             userService.updateUserStatus(presence.id(), presence.status());
         } catch (Exception exception) {
-            System.err.println("[MqttUsersGateway] Erro ao receber presença: " + exception);
+            mqtt.reportError("Uma atualização de presença inválida foi ignorada.");
         }
     }
 

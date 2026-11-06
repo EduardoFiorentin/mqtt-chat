@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Predicate;
+import java.util.function.Consumer;
 
 import br.edu.mqttchat.client.model.ConversationModel;
 import br.edu.mqttchat.client.model.MessageModel;
@@ -76,6 +77,11 @@ public final class PersistenceService implements AutoCloseable {
     };
     private UUID userId;
     private volatile IOException saveFailure;
+    private Consumer<String> errorListener = System.err::println;
+
+    public void setErrorListener(Consumer<String> listener) {
+        errorListener = Objects.requireNonNull(listener);
+    }
 
     public PersistenceService(
         ChatService chatService, ConversationStore store, Predicate<String> restoreOnLogin
@@ -116,7 +122,7 @@ public final class PersistenceService implements AutoCloseable {
             // leitura do json
             saved = store.load(id);
         } catch (IOException exception) {
-            throw new IllegalStateException("Não foi possível recuperar as conversas de " + id, exception);
+            throw new IllegalStateException("Não foi possível abrir seu histórico. Verifique o arquivo e as permissões antes de entrar. Seus dados não foram substituídos.", exception);
         }
 
         // mantém todos os históricos recuperados em memória
@@ -204,8 +210,10 @@ public final class PersistenceService implements AutoCloseable {
                 store.save(userId, snapshot);
                 saveFailure = null;
             } catch (IOException exception) {
+                if (saveFailure == null) {
+                    errorListener.accept("Não foi possível salvar o histórico. Verifique o espaço livre e a permissão de escrita. Mantenha o aplicativo aberto para preservar as mensagens em memória.");
+                }
                 saveFailure = exception;
-                System.err.println("Não foi possível salvar as conversas de " + userId + ": " + exception);
             }
         });
     }

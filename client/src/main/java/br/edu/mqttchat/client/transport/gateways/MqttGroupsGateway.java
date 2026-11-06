@@ -36,7 +36,7 @@ public final class MqttGroupsGateway extends BaseMqttTransport {
                 ));
             }
         } catch (Exception exception) {
-            System.err.println("[MqttGroupsGateway] Erro ao receber grupos: " + exception);
+            mqtt.reportError("Não foi possível atualizar a lista de grupos: os dados recebidos são inválidos.");
         }
     }
 

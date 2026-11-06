@@ -5,6 +5,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import br.edu.mqttchat.client.model.ConversationModel;
 import br.edu.mqttchat.client.model.MessageModel;
@@ -28,6 +30,11 @@ public final class ChatService {
 
     private final MessagePublisher messagePublisher;
     private final Set<String> pendingOutgoingMessages = ConcurrentHashMap.newKeySet();
+    private final AtomicInteger activeSends = new AtomicInteger();
+
+    public boolean hasPendingSend() {
+        return activeSends.get() > 0;
+    }
     private final ObservableList<ConversationModel> conversations = FXCollections.observableArrayList(
         // new ConversationModel("Joao"),
         // new ConversationModel("Maria"),
@@ -132,22 +139,36 @@ public final class ChatService {
      * @param conversation conversa que receberá a mensagem
      * @param text conteúdo textual digitado pelo usuário
      * @param fromUserId identificador do usuário que está enviando a mensagem
-     * @throws RuntimeException se a publicação da mensagem falhar
+     * @throws RuntimeException se os dados da mensagem forem inválidos
+     * @return resultado assíncrono da publicação, concluído após atualizar o histórico na thread JavaFX
      */
-    public void addMessage(ConversationModel conversation, String text, UUID fromUserId) {
+    public CompletableFuture<Void> addMessage(ConversationModel conversation, String text, UUID fromUserId) {
         Objects.requireNonNull(conversation, "conversation não pode ser nulo");
         final String messageText = Objects.requireNonNull(text, "text não pode ser nulo");
         final UUID sender = Objects.requireNonNull(fromUserId, "fromUserId não pode ser nulo");
         final MessageModel message = new MessageModel(sender, messageText);
         final Instant messageTime = message.createdAt();
         pendingOutgoingMessages.add(messageKey(conversation.topic(), messageText, messageTime));
-        try {
-            messagePublisher.publish(conversation.topic(), message.messageId(), messageText, messageTime);
-        } catch (RuntimeException exception) {
-            pendingOutgoingMessages.remove(messageKey(conversation.topic(), messageText, messageTime));
-            throw exception;
-        }
-        Platform.runLater(() -> conversation.addMessage(message));
+        activeSends.incrementAndGet();
+        CompletableFuture<Void> result = new CompletableFuture<>();
+        CompletableFuture.runAsync(() ->
+            messagePublisher.publish(conversation.topic(), message.messageId(), messageText, messageTime)
+        ).whenComplete((ignored, failure) -> Platform.runLater(() -> {
+            try {
+                if (failure != null) {
+                    pendingOutgoingMessages.remove(messageKey(conversation.topic(), messageText, messageTime));
+                    result.completeExceptionally(failure);
+                } else {
+                    conversation.addMessage(message);
+                    result.complete(null);
+                }
+            } catch (RuntimeException exception) {
+                result.completeExceptionally(exception);
+            } finally {
+                activeSends.decrementAndGet();
+            }
+        }));
+        return result;
     }
 
     private static String messageKey(String topic, String text, Instant timestamp) {

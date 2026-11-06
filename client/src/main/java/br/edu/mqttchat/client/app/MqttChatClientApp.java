@@ -1,6 +1,7 @@
 package br.edu.mqttchat.client.app;
 
 import java.io.File;
+import br.edu.mqttchat.client.ui.Feedback;
 
 import javafx.application.Application;
 import javafx.stage.Stage;
@@ -38,17 +39,33 @@ public final class MqttChatClientApp extends Application {
 
     @Override
     public void start(Stage stage) {
+        // Última barreira para ações JavaFX e atualizações assíncronas dos serviços.
+        Thread.currentThread().setUncaughtExceptionHandler((thread, failure) ->
+            Feedback.error("Não foi possível concluir a ação", failure));
+        app.setErrorListener(message -> Feedback.error("Atenção", message));
+        stage.setOnCloseRequest(event -> {
+            if (app.chatService().hasPendingSend()) {
+                event.consume();
+                Feedback.error("Envio em andamento", "Aguarde a confirmação do envio antes de fechar o chat. Seu texto será preservado se o envio falhar.");
+            }
+        });
         final SceneNavigator navigator = new SceneNavigator(
             stage,
             app.chatService(),
             app.userService(),
             app.requestsService(),
-            app.groupService()
+            app.groupService(),
+            app.connectionService(),
+            app::retryConnection
             // app::requestGroupJoin
         );
         navigator.showUserSelection(() -> {
-            app.runAfterUserLogin();
-            navigator.showMain();
+            try {
+                app.runAfterUserLogin();
+                navigator.showMain();
+            } catch (RuntimeException exception) {
+                Feedback.error("Não foi possível entrar no chat", exception);
+            }
         });
         stage.show();
     }
@@ -56,7 +73,11 @@ public final class MqttChatClientApp extends Application {
     @Override
     public void stop() {
         if (app != null) {
-            app.stop();
+            try {
+                app.stop();
+            } catch (RuntimeException exception) {
+                System.err.println("Não foi possível concluir o encerramento: " + exception.getMessage());
+            }
         }
     }
 

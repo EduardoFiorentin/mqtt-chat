@@ -90,7 +90,7 @@ public final class MqttRequestsGateway extends BaseMqttTransport {
                 }
             }
         } catch (Exception e) {
-            System.out.println("Except: "+ e.toString() + "\n" + e.getCause());
+            mqtt.reportError("Uma solicitação recebida não pôde ser processada. Verifique se os clientes usam a mesma versão.");
         }
     }
 

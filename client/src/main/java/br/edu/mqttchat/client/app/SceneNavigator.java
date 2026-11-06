@@ -1,6 +1,7 @@
 package br.edu.mqttchat.client.app;
 
 import br.edu.mqttchat.client.service.ChatService;
+import br.edu.mqttchat.client.service.ConnectionService;
 import br.edu.mqttchat.client.service.GroupService;
 import br.edu.mqttchat.client.service.RequestService;
 import br.edu.mqttchat.client.service.UserService;
@@ -10,6 +11,12 @@ import br.edu.mqttchat.client.ui.screens.UserSelectionScreen;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.control.Label;
+import javafx.scene.control.Button;
+import javafx.geometry.Insets;
 import javafx.stage.Stage;
 
 /**
@@ -30,6 +37,8 @@ public final class SceneNavigator {
     private final RequestService requestsService;
     private final GroupService groupService;
     private final Scene scene;
+    private final ConnectionService connectionService;
+    private final Runnable retryConnection;
 
     /**
      * Cria o navegador da aplicação.
@@ -48,12 +57,16 @@ public final class SceneNavigator {
             ChatService chatService,
             UserService userService,
             RequestService requestsService,
-            GroupService groupService
+            GroupService groupService,
+            ConnectionService connectionService,
+            Runnable retryConnection
     ) {
         this.chatService = chatService;
         this.userService = userService;
         this.requestsService = requestsService;
         this.groupService = groupService;
+        this.connectionService = connectionService;
+        this.retryConnection = retryConnection;
         this.scene = new Scene(new StackPane(), 980, 640);
 
         stage.setTitle("mqtt-chat");
@@ -100,6 +113,24 @@ public final class SceneNavigator {
      * @param screen tela que deve ocupar a cena principal
      */
     private void setScreen(Parent screen) {
-        scene.setRoot(screen);
+        Label status = new Label();
+        status.textProperty().bind(connectionService.statusProperty());
+        status.setWrapText(true);
+        status.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(status, Priority.ALWAYS);
+        Button retry = new Button("Tentar novamente");
+        if (userService.connectedUser().isPresent()) {
+            retry.visibleProperty().bind(connectionService.connectedProperty().not());
+        } else {
+            retry.setVisible(false);
+        }
+        retry.managedProperty().bind(retry.visibleProperty());
+        retry.setOnAction(event -> retryConnection.run());
+        HBox banner = new HBox(12, status, retry);
+        banner.setPadding(new Insets(10, 18, 10, 18));
+        banner.setStyle("-fx-background-color: #eef3f8;");
+        BorderPane root = new BorderPane(screen);
+        root.setBottom(banner);
+        scene.setRoot(root);
     }
 }

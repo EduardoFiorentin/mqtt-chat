@@ -428,7 +428,6 @@ public final class RequestService {
         String conversationTopic = requestPublisher.createConversationTopic(
             request.fromUserId(), connectedUserId
         );
-        chatService.addConversation(conversationTopic, userName(request.fromUserId()));
         conversationSubscriber.accept(conversationTopic);
         requestPublisher.publishConversationAccept(
             request.id(),
@@ -436,6 +435,7 @@ public final class RequestService {
             request.fromUserId(),
             conversationTopic
         );
+        chatService.addConversation(conversationTopic, userName(request.fromUserId()));
         receivedRequests.set(receivedRequests.indexOf(request), new ChatRequestModel(
             request.id(),
             request.fromUserId(),
