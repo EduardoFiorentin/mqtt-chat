@@ -209,7 +209,8 @@ public final class PersistenceService implements AutoCloseable {
             try {
                 store.save(userId, snapshot);
                 saveFailure = null;
-            } catch (IOException exception) {
+            } 
+            catch (IOException exception) {
                 if (saveFailure == null) {
                     errorListener.accept("Não foi possível salvar o histórico. Verifique o espaço livre e a permissão de escrita. Mantenha o aplicativo aberto para preservar as mensagens em memória.");
                 }

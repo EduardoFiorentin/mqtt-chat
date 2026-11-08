@@ -5,7 +5,6 @@ import br.edu.mqttchat.client.service.ConnectionService;
 import br.edu.mqttchat.client.service.GroupService;
 import br.edu.mqttchat.client.service.RequestService;
 import br.edu.mqttchat.client.service.UserService;
-import br.edu.mqttchat.client.ui.screens.BaseScreen;
 import br.edu.mqttchat.client.ui.screens.MainScreen;
 import br.edu.mqttchat.client.ui.screens.UserSelectionScreen;
 import javafx.scene.Parent;
@@ -26,10 +25,6 @@ import javafx.stage.Stage;
  * e troca apenas o nó raiz da cena quando a aplicação precisa exibir uma tela
  * principal diferente. Isso concentra a lógica de navegação em um ponto simples,
  * evitando que cada tela precise conhecer detalhes da janela JavaFX.
- *
- * @see MainScreen
- * @see BaseScreen
- * @since 0.1.0
  */
 public final class SceneNavigator {
     private final ChatService chatService;
@@ -118,17 +113,21 @@ public final class SceneNavigator {
         status.setWrapText(true);
         status.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(status, Priority.ALWAYS);
+        
         Button retry = new Button("Tentar novamente");
         if (userService.connectedUser().isPresent()) {
             retry.visibleProperty().bind(connectionService.connectedProperty().not());
-        } else {
+        } 
+        else {
             retry.setVisible(false);
         }
         retry.managedProperty().bind(retry.visibleProperty());
         retry.setOnAction(event -> retryConnection.run());
+        
         HBox banner = new HBox(12, status, retry);
         banner.setPadding(new Insets(10, 18, 10, 18));
         banner.setStyle("-fx-background-color: #eef3f8;");
+        
         BorderPane root = new BorderPane(screen);
         root.setBottom(banner);
         scene.setRoot(root);

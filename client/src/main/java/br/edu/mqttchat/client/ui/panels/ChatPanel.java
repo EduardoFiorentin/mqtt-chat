@@ -317,13 +317,22 @@ public final class ChatPanel implements Panel {
         }
 
         UUID sender = userService.connectedUser().orElseThrow().id();
+
+        // ao iniciar o envio, o campo de texto é desabilitado
+        // ser der certo: Campo de texto é limpo e liberado
+        // senão: mensagem de erro e foco volta no campo de texto novamente
+
+        // MqttChatClientApp também garante que a janela não seja fechada 
+        // enquanto houver envios pendentes
+
         messageInput.setDisable(true);
         service.addMessage(selected, text, sender)
             .whenComplete((result, failure) -> Platform.runLater(() -> {
                 messageInput.setDisable(false);
                 if (failure == null) {
                     messageInput.clear();
-                } else {
+                } 
+                else {
                     Feedback.error("Não foi possível enviar a mensagem", failure);
                 }
                 messageInput.requestFocus();

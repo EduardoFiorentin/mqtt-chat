@@ -30,6 +30,8 @@ public final class ChatService {
 
     private final MessagePublisher messagePublisher;
     private final Set<String> pendingOutgoingMessages = ConcurrentHashMap.newKeySet();
+
+    // contabilização de envios simultâneamente ocorrendo
     private final AtomicInteger activeSends = new AtomicInteger();
 
     public boolean hasPendingSend() {
@@ -148,23 +150,39 @@ public final class ChatService {
         final UUID sender = Objects.requireNonNull(fromUserId, "fromUserId não pode ser nulo");
         final MessageModel message = new MessageModel(sender, messageText);
         final Instant messageTime = message.createdAt();
+        
         pendingOutgoingMessages.add(messageKey(conversation.topic(), messageText, messageTime));
         activeSends.incrementAndGet();
+
+        // retorna imediatamente um objeto que permite que a resposta seja confirmada
+        // apenas no futuro
         CompletableFuture<Void> result = new CompletableFuture<>();
+        
+        // agenda a publicação da mensagem 
+        // quando broker confirma, agenda inclusão da mensagem na interface
         CompletableFuture.runAsync(() ->
             messagePublisher.publish(conversation.topic(), message.messageId(), messageText, messageTime)
-        ).whenComplete((ignored, failure) -> Platform.runLater(() -> {
+        )
+
+        .whenComplete((ignored, failure) -> Platform.runLater(() -> {
             try {
                 if (failure != null) {
+                    // houve problema ao completar a operação
+                    // conclusão com falha
+                    // Não lança a exceção, apenas guarda para que quem chamou (ChatPanel) trate de 
+                    // acordo com sua necessidade
                     pendingOutgoingMessages.remove(messageKey(conversation.topic(), messageText, messageTime));
                     result.completeExceptionally(failure);
-                } else {
+                } 
+                else {
                     conversation.addMessage(message);
                     result.complete(null);
                 }
-            } catch (RuntimeException exception) {
+            } 
+            catch (RuntimeException exception) {
                 result.completeExceptionally(exception);
-            } finally {
+            }
+            finally {
                 activeSends.decrementAndGet();
             }
         }));

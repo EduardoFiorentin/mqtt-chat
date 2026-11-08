@@ -48,13 +48,18 @@ public final class App {
     public App() {
         dispatcher = new MessageDispatcher();
         transport = new MqttGateway(dispatcher);
+
+        // listner responsável por receber e exibir em tela 
+        // os estados de conexão e mensagens correspondentes
         transport.setConnectionListener(connectionService::update);
         
+        // publishers - contém regras de publicação
         requestPublisher = new MqttRequestPublisher(transport);
         chatPublisher = new MqttChatPublisher(transport);
         groupsPublisher = new MqttGroupsPublisher(transport);
         usersPublisher = new MqttUsersPublisher(transport);
 
+        // regras de negócio
         userService = new UserService();
         chatService = new ChatService(chatPublisher::sendMessage);
         chatMqtt = new MqttChatGateway(transport, chatService);
@@ -75,12 +80,20 @@ public final class App {
             chatMqtt::subscribeForConversation,
             chatMqtt::isPrivateConversation
         );
+
+        // regras de recepção de mensagens 
+        // lidam com protocolo e payload
         usersMqtt = new MqttUsersGateway(transport, userService);
         groupsMqtt = new MqttGroupsGateway(transport, groupService);
         requestsMqtt = new MqttRequestsGateway(transport, userService, requestService);
         
     }
 
+    /**
+     * Configura os pontos de recebimento de cada tipo de mensagem 
+     * 
+     * Trata de acordo com um prefixo do tópico onde ocorreu a publicação
+     */
     private void configureDispatcher() {
         dispatcher.register(MqttTopic.CONTROL_USERS.get(), usersMqtt::handleIncomingMessage);
         dispatcher.register(MqttTopic.CONTROL_GROUPS.get(), groupsMqtt::handleIncomingMessage);
@@ -89,6 +102,9 @@ public final class App {
         dispatcher.register(MqttTopic.CONTROL_USER.get(), requestsMqtt::handleIncomingMessage);
     }
 
+    /**
+     * Configuração inicial de acesso a broker
+     */
     private void setupAndConfigMqtt() {
         UserModel user = userService.connectedUser()
             .orElseThrow(() -> new IllegalStateException("Usuário conectado não encontrado!"));
@@ -101,11 +117,23 @@ public final class App {
         usersMqtt.subscribeForListenAllKnownUsersPresence();
         requestsMqtt.subscribeRequestsTopic();
         groupsMqtt.subscribeGroupsControllTopic();
+        
         // abre conexão com broker
+        // atualmente, usuários do broker tem user e senha iguais ao nome 
+        // do cliente na aplicação
         transport.connect(user.id(), user.name(), user.name());
     }
 
+
+    /**
+     * Rotina que executa antes depois de ter havido
+     * a escolha do usuário a se conectar na tela inicial
+     */
     public void runAfterUserLogin() {
+
+        // É necessário saber qual o usuário que vai se conectar para algumas
+        // fnalidades, como restauração de conteúdo e login no broker
+
         // executado novamente para declarar quais usuários aparecem como
         // possíveis contatos
         userService.loadUsers();
@@ -123,6 +151,11 @@ public final class App {
         setupAndConfigMqtt();
     }
 
+    /**
+     * Rotina de coisas a executar antes de haver a escolha do usuário
+     * 
+     * Preparações gerais para escolha do usuário
+     */
     public void runBeforeUserLogin() {
         // executado antes para carregar os usuários disponíveis
         // neste ponto, ainda não é definido qual usuário está conectado
@@ -136,14 +169,28 @@ public final class App {
                     usersPublisher.publishUserPresence(user.id(), false);
                 }
             });
-        } finally {
+        } 
+        finally {
             try {
                 transport.disconnect();
-            } finally {
+            } 
+            finally {
                 persistenceService.close();
             }
         }
     }
+
+    /**
+     * Recebe o listner padrão de notificação de erros da aplicação vindo 
+     * do ponto de montagem da interface e distribui para os demais serviços
+     */
+    public void setErrorListener(Consumer<String> listener) {
+        // padronização para apresentação de erros na interface 
+        transport.setErrorListener(listener);
+        persistenceService.setErrorListener(listener);
+    }
+
+
 
     public ChatService chatService() {
         return chatService;
@@ -157,10 +204,6 @@ public final class App {
         transport.retryConnection();
     }
 
-    public void setErrorListener(Consumer<String> listener) {
-        transport.setErrorListener(listener);
-        persistenceService.setErrorListener(listener);
-    }
 
     public UserService userService() {
         return userService;
