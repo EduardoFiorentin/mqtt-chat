@@ -25,26 +25,39 @@ O esquema abaixo mostra a estrutura de pacotes utilizada para esta separação, 
 ```txt
 br.edu.mqttchat.client
 ├── app
-│   ├── App.java                  // Ponto de montagem das dependências
-│   ├── MqttChatClientApp.java    // Ponto de execução
-│   └── SceneNavigator.java       // Ponto de montagem das telas (interface)
+│   ├── App.java                  // Composição das dependências
+│   ├── MqttChatClientApp.java    // Inicialização e ciclo de vida JavaFX
+│   └── SceneNavigator.java      // Navegação e montagem das telas
 │
-├── model                         // Descrição dos modelos de dados da aplicação
+├── model                         // Modelos e estado local da aplicação
 │
 ├── protocol
-│   ├── models                    // Modelos do protocolo de comunicação
+│   ├── models                    // Payloads do protocolo MQTT
 │   └── topics
-│       └── MqttTopic.java        // Ponto de montagem dos tópicos MQTT
+│       └── MqttTopic.java        // Definição dos tópicos MQTT
 │
-├── service                       // Pontos de orquestração das operações
+├── service                       // Regras e operações da aplicação
+│   ├── ChatService.java          // Conversas e mensagens
+│   ├── GroupService.java         // Gerenciamento de grupos
+│   ├── RequestService.java       // Solicitações entre usuários
+│   ├── UserService.java          // Usuários e presença
+│   ├── ConnectionService.java    // Estado da conexão MQTT
+│   └── PersistenceService.java   // Recuperação e salvamento do histórico
 │
-├── transport                     // Camada de transporte
-│   ├── MqttGateway.java          // Conexão com broker 
-│   ├── MessageDispatcher.java    // Distribuidor de mensagens 
-│   ├── gateways                  // Pontos de recebimento de mensagens 
-│   └── publishers                // Pontos de publicação de mensagens
+├── persistence
+│   └── FileConversationStore.java // Leitura e escrita do histórico em JSON
 │
-└── ui                            / Camada de interface 
+├── transport                     // Comunicação MQTT
+│   ├── MqttGateway.java          // Conexão, reconexão e assinaturas
+│   ├── MessageDispatcher.java    // Distribuição de mensagens recebidas
+│   ├── gateways                  // Recebimento e tratamento de payloads
+│   └── publishers                // Serialização e publicação de mensagens
+│
+└── ui                            // Interface JavaFX
+    ├── Feedback.java             // Apresentação de erros
+    ├── screens                   // Telas
+    ├── panels                    // Painéis
+    └── navigation                // Componentes de navegação
 ```
 
 ### Fluxo da arquitetura
@@ -105,7 +118,8 @@ O payload par aesta funcionalidade é uma lista no seguinte formato:
     "membersId": [
       "00000000-0000-0000-0000-000000000001",
       "00000000-0000-0000-0000-000000000002"
-    ]
+    ],
+    "conversationId": "20000000-0000-0000-0000-000000000001"
   }
 ]
 ```
@@ -123,8 +137,8 @@ As mensagens de controle seguem uma estrutura comum composta por `type`, `reques
 Os formatos utilizados são:
 
 ```json
-// OPERAÇÕES RELACIONADAS A CONVERSA 1x1 ------------------------
 // Solicitação de conversa
+
 {
   "type": "chat_request",
   "requestId": "6d99e670-14bb-4b80-8659-a9e4ef23bb11",
@@ -133,16 +147,18 @@ Os formatos utilizados são:
 }
 
 // Aceite de conversa
+
 {
   "type": "chat_accept",
   "requestId": "6d99e670-14bb-4b80-8659-a9e4ef23bb11",
   "from": "00000000-0000-0000-0000-000000000002",
   "data": {
-    "sessionTopic": "mqttchat/v1/chat/personal/<ID_DA_SESSAO>"
+    "sessionTopic": "mqttchat/v1/chat/personal/30000000-0000-0000-0000-000000000001"
   }
 }
 
 // Rejeição de conversa
+
 {
   "type": "chat_reject",
   "requestId": "6d99e670-14bb-4b80-8659-a9e4ef23bb11",
@@ -150,9 +166,10 @@ Os formatos utilizados são:
   "data": {}
 }
 
+// Operações relacionadas a conversas em grupo
 
-// OPERAÇÕES RELACIONADAS A CONVERSA EM GRUPOS -------------
 // Solicitação de entrada em grupo
+
 {
   "type": "group_join_request",
   "requestId": "8f040cca-3b04-46cb-8787-734205af66c7",
@@ -163,17 +180,19 @@ Os formatos utilizados são:
 }
 
 // Aceite de entrada em grupo
+
 {
   "type": "group_join_accept",
   "requestId": "8f040cca-3b04-46cb-8787-734205af66c7",
   "from": "00000000-0000-0000-0000-000000000001",
   "data": {
     "groupId": "10000000-0000-0000-0000-000000000001",
-    "sessionTopic": "mqttchat/v1/chat/group/<ID_DA_SESSAO>"
+    "sessionTopic": "mqttchat/v1/chat/group/20000000-0000-0000-0000-000000000001"
   }
 }
 
 // Rejeição de entrada em grupo
+
 {
   "type": "group_join_reject",
   "requestId": "8f040cca-3b04-46cb-8787-734205af66c7",
@@ -182,6 +201,7 @@ Os formatos utilizados são:
     "groupId": "10000000-0000-0000-0000-000000000001"
   }
 }
+
 ```
 
 As solicitações recebidas e enviadas são mantidas separadamente no estado local da aplicação. Uma solicitação começa como pendente e pode posteriormente ser marcada como aceita ou rejeitada. O mesmo `requestId` permite identificar qual solicitação deve ser atualizada quando uma resposta é recebida.
@@ -193,10 +213,12 @@ Os tópicos `mqttchat/v1/chat/personal/<ID>` e `mqttchat/v1/chat/group/<ID>` sã
 As mensagens de conversa possuem o remetente, o conteúdo e o instante de envio:
 
 ```json
+// O mesmo formato é utilizado para mensagens individuais e em grupo. A distinção ocorre pelo tópico MQTT no qual a mensagem é publicada.
 {
+  "messageId": "4dce64e1-0db3-4790-851c-4b80a532e5da",
   "from": "00000000-0000-0000-0000-000000000001",
   "text": "Conteúdo da mensagem...",
-  "timestamp": "2026-10-01T14:30:00Z"
+  "timestamp": "2026-11-09T14:30:00Z"
 }
 ```
 

@@ -24,7 +24,7 @@ Todas as implementações devem seguir [regras.md](regras.md), preservar os come
 
   **Concluída quando:** todas as mensagens enviadas durante a ausência são entregues nas conversas corretas, nas duas modalidades, dentro das condições de sessão configuradas.
 
-- [ ] **03 — Restringir a leitura dos canais de controle ao proprietário — P1**
+- [X] **03 — Restringir a leitura dos canais de controle ao proprietário — P1**
 
   Ajustar a identificação dos clientes e as permissões do Mosquitto para que cada usuário possa assinar seu próprio canal de controle e os demais possam apenas publicar nele. A aplicação já se comporta dessa forma, mas a credencial administrativa compartilhada e a leitura global por anônimos não impõem essa restrição no broker. Remover essas permissões abrangentes do acesso normal dos clientes, usando a solução mais simples adequada aos usuários conhecidos do projeto.
 
@@ -32,7 +32,7 @@ Todas as implementações devem seguir [regras.md](regras.md), preservar os come
 
   **Concluída quando:** um cliente recebe mensagens no próprio controle, consegue enviar pedidos ao controle de outro usuário e não consegue consumir as mensagens de controle desse outro usuário, inclusive por assinatura abrangente.
 
-- [ ] **04 — Validar os fluxos obrigatórios com múltiplos clientes — P1**
+- [X] **04 — Validar os fluxos obrigatórios com múltiplos clientes — P1**
 
   Exercitar em Linux os fluxos já implementados: seleção de identidades distintas, presença na entrada e no encerramento normal, listagem dos usuários, solicitação e aceite/rejeição de conversa, visualização do histórico de solicitações e do tópico aceito, troca privada nos dois sentidos, criação de grupo com o criador como líder, listagem dos membros, solicitação de ingresso e conversa entre os participantes aceitos.
 
@@ -48,7 +48,7 @@ Todas as implementações devem seguir [regras.md](regras.md), preservar os come
 
   **Concluída quando:** A envia um pedido, fecha o aplicativo, B responde e A reabre reconhecendo o resultado. No aceite privado, A consegue usar a conversa; em grupos, o estado do pedido acompanha a participação recebida no snapshot.
 
-- [ ] **06 — Recuperar assinaturas e presença após perda de conexão — P2**
+- [X] **06 — Recuperar assinaturas e presença após perda de conexão — P2**
 
   Complementar a reconexão automática do Paho com a recuperação do estado operacional do cliente. Identificar quando a sessão MQTT foi preservada e quando é necessário restaurar assinaturas de controle, presença, grupos e conversas conhecidas. Republicar a presença online quando a conexão estiver pronta para uso, coordenando essa operação com o contexto recuperado pela aplicação.
 
@@ -56,7 +56,7 @@ Todas as implementações devem seguir [regras.md](regras.md), preservar os come
 
   **Concluída quando:** após interromper e restabelecer a conexão, o cliente volta a receber e enviar mensagens, com presença coerente, tanto com sessão preservada quanto sem ela.
 
-- [ ] **07 — Evitar a perda da primeira mensagem após o aceite — P2**
+- [X] **07 — Evitar a perda da primeira mensagem após o aceite — P2**
 
   Reproduzir o envio imediato após aceitar uma conversa. Verificar a janela em que o aceitante já está inscrito, mas o solicitante ainda não processou a confirmação nem concluiu sua assinatura. Se houver possibilidade de perda, coordenar a disponibilidade do envio com a preparação dos participantes, usando uma solução pequena e explícita.
 
@@ -64,7 +64,7 @@ Todas as implementações devem seguir [regras.md](regras.md), preservar os come
 
   **Concluída quando:** mensagens enviadas assim que o chat é disponibilizado chegam ao destinatário, mesmo com atraso no processamento do aceite ou da assinatura.
 
-- [ ] **08 — Evitar perda de grupos e membros em atualizações concorrentes — P2**
+- [X] **08 — Evitar perda de grupos e membros em atualizações concorrentes — P2**
 
   Reproduzir criações de grupos e aprovações de ingresso realizadas por clientes diferentes em momentos próximos. O snapshot global atual pode ser publicado a partir de uma cópia antiga e substituir alterações de outro cliente. Identificar o caso e ajustar a atualização do catálogo para preservar grupos e membros que não pertencem à alteração em andamento.
 
@@ -72,7 +72,7 @@ Todas as implementações devem seguir [regras.md](regras.md), preservar os come
 
   **Concluída quando:** criações e adesões concorrentes convergem para o mesmo catálogo, sem desaparecimento de grupos ou membros já aceitos.
 
-- [ ] **09 — Validar liderança e origem das respostas — P2**
+- [X] **09 — Validar liderança e origem das respostas — P2**
 
   Validar nos serviços que apenas o líder do grupo pode aceitar ou rejeitar pedidos de ingresso destinados àquele grupo. Na entrada de respostas, encaminhar os dados necessários do transporte ao serviço para conferir remetente esperado, identificador da solicitação, grupo quando aplicável e estado atual do pedido antes de executar a alteração.
 
@@ -80,7 +80,7 @@ Todas as implementações devem seguir [regras.md](regras.md), preservar os come
 
   **Concluída quando:** os pedidos legítimos continuam funcionando e operações de usuário sem liderança, respostas de origem inesperada e transições inválidas não modificam o estado da aplicação.
 
-- [ ] **10 — Impedir solicitações duplicadas e pedidos presos em pendente — P2**
+- [X] **10 — Impedir solicitações duplicadas e pedidos presos em pendente — P2**
 
   Centralizar no serviço a decisão de permitir novo pedido para o mesmo usuário ou grupo. Fazer a interface refletir esse estado ao reconstruir células ou voltar à tela, em vez de depender apenas do botão que foi desabilitado após o clique. Permitir uma nova tentativa após rejeição quando isso fizer parte do fluxo normal.
 
@@ -88,7 +88,7 @@ Todas as implementações devem seguir [regras.md](regras.md), preservar os come
 
   **Concluída quando:** cliques repetidos, navegação entre telas e reentrega do mesmo pedido produzem um único fluxo coerente de solicitação e resposta.
 
-- [ ] **11 — Deduplicar mensagens pelo identificador — P2**
+- [X] **11 — Deduplicar mensagens pelo identificador — P2**
 
   Aproveitar o `messageId` já preservado entre remetente e destinatário para impedir que reentregas da mesma mensagem sejam exibidas novamente. Integrar esse controle ao tratamento do eco do próprio envio, que hoje usa tópico, texto e horário e não cobre a deduplicação geral.
 
@@ -96,7 +96,7 @@ Todas as implementações devem seguir [regras.md](regras.md), preservar os come
 
   **Concluída quando:** a mesma mensagem atual é exibida uma vez apesar de eco ou reentrega, enquanto dois envios legítimos de texto igual continuam aparecendo como duas mensagens.
 
-- [ ] **12 — Tratar indisponibilidade do broker e encerramento com falha — P2**
+- [X] **12 — Tratar indisponibilidade do broker e encerramento com falha — P2**
 
   Verificar conexão, publicação e encerramento quando o broker estiver indisponível ou responder lentamente. Retirar esperas de rede que bloqueiem a interface nos caminhos afetados, apresentar o resultado da operação de forma coerente e não perder o texto digitado quando o envio falhar.
 
@@ -104,7 +104,7 @@ Todas as implementações devem seguir [regras.md](regras.md), preservar os come
 
   **Concluída quando:** falhas de rede não congelam a interface, envios malsucedidos não aparentam sucesso e o aplicativo consegue encerrar seus recursos mesmo sem conseguir publicar offline.
 
-- [ ] **13 — Conferir o tratamento de grupos com nomes repetidos — P2**
+- [X] **13 — Conferir o tratamento de grupos com nomes repetidos — P2**
 
   Definir no comportamento da aplicação se nomes iguais representam grupos distintos identificados por UUID ou se o nome deve identificar um grupo já existente. Não impor unicidade de nome como se fosse uma exigência explícita adicional: o ponto a resolver é a ambiguidade da operação de criar ou encontrar um grupo existente.
 
@@ -112,7 +112,7 @@ Todas as implementações devem seguir [regras.md](regras.md), preservar os come
 
   **Concluída quando:** criar ou selecionar grupos de mesmo nome tem comportamento definido e permite ao usuário identificar o grupo desejado sem confundir participantes e líderes.
 
-- [ ] **14 — Verificar compilação e execução em ambiente Linux limpo — P2**
+- [X] **14 — Verificar compilação e execução em ambiente Linux limpo — P2**
 
   Executar o build sem depender do cache de dependências da máquina de desenvolvimento e iniciar o cliente com o broker local. Revisar a URL placeholder `%REPOURL%` no `pom.xml` e corrigir apenas problemas de configuração ou empacotamento que impeçam resolver dependências, gerar os artefatos e executar a aplicação.
 
@@ -120,13 +120,13 @@ Todas as implementações devem seguir [regras.md](regras.md), preservar os come
 
   **Concluída quando:** o projeto pode ser compilado e executado em Linux a partir dos fontes e da configuração versionada, sem depender de artefatos antigos da máquina do desenvolvedor.
 
-- [ ] **15 — Publicar presença offline em quedas abruptas — P3, opcional**
+- [X] **15 — Publicar presença offline em quedas abruptas — P3, opcional**
 
   Configurar Last Will para que o broker publique a presença offline quando detectar uma desconexão inesperada. Manter a publicação explícita no encerramento normal e a republicação online na retomada. Avaliar Will Delay apenas se houver necessidade de evitar oscilações de presença em interrupções breves.
 
   **Concluída quando:** encerrar o processo abruptamente faz os demais clientes receberem offline após a detecção pelo broker, e reconectar restabelece online. O requisito de presença no encerramento normal já existe; esta tarefa cobre um caso adicional.
 
-- [ ] **16 — Expirar eventos antigos nas filas — P3, opcional**
+- [X] **16 — Expirar eventos antigos nas filas — P3, opcional**
 
   Avaliar prazos de validade distintos para solicitações e mensagens e, se necessário, configurar Message Expiry no transporte. Separar essa validade da expiração da sessão MQTT já existente. Garantir que um pedido descartado por expiração não deixe a interface indefinidamente em um estado pendente sem possibilidade de nova tentativa.
 
