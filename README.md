@@ -1,7 +1,5 @@
 # mqtt-chat
 
-> Este doc descreve o objetivo completo do projeto. Como este ainda está sendo implementado, algumas partes descritas neste documento ainda não existem.
-
 `mqtt-chat` é um projeto acadêmico desenvolvido com o objetivo de explorar, na prática, o protocolo MQTT e o modelo de comunicação Publish/Subscribe na construção de um sistema distribuído de mensageria em tempo real. A aplicação é inspirada conceitualmente em serviços como WhatsApp e Facebook Messenger, porém possui um escopo reduzido e direcionado ao estudo de comunicação assíncrona, mensageria, segurança e arquitetura de software.
 
 O projeto busca utilizar o MQTT como parte central da arquitetura, e não apenas como um mecanismo auxiliar para transporte de mensagens. Além das próprias conversas entre usuários, operações como autenticação, registro, descoberta de usuários, consulta de chaves públicas e gerenciamento de grupos também são realizadas através do broker. Dessa forma, o sistema explora tanto a natureza Publish/Subscribe do protocolo quanto padrões de comunicação request/response construídos sobre MQTT 5.
